@@ -3,27 +3,33 @@ import 'package:material_ui/material_ui.dart';
 /// EmuKim paleti: kırık beyaz kâğıt, mürekkep, mor/lavanta ana renkler,
 /// kartlar için gece mavisi, zümrüt, gül pembesi, bordo; Taklit için metalik altın.
 abstract final class EmuColors {
-  static const paper = Color(0xFFF7F6F4);
-  static const paperDeep = Color(0xFFEDEBF0);
-  static const ink = Color(0xFF111014);
-  static const inkSoft = Color(0xFF6E6A78);
-  static const purple = Color(0xFF6C4FD6);
-  static const purpleDeep = Color(0xFF3B2390);
-  static const lavender = Color(0xFFB9A6F7);
-  static const lavenderSoft = Color(0xFFE9E2FB);
-  static const midnight = Color(0xFF34478C);
-  static const emerald = Color(0xFF2E8A62);
-  static const rose = Color(0xFFD47FA6);
-  static const burgundy = Color(0xFFA3263A);
-  static const gold = Color(0xFFC9962E);
-  static const goldLight = Color(0xFFF0CF72);
-  static const goldDeep = Color(0xFF6E4C12);
+  // Referans ekran görüntülerinden piksel örneklenerek alınan değerler.
+  static const paper = Color(0xFFFCFCFB); // neredeyse saf beyaz zemin
+  static const paperDeep = Color(0xFFF1F0F3);
+  static const ink = Color(0xFF0E0E10);
+  static const inkSoft = Color(0xFF747474);
+  static const purple = Color(0xFF6A52A8); // tozlu mor kart
+  static const purpleDeep = Color(0xFF3E2F6B);
+  static const lavender = Color(0xFFAC91FA); // alt menü / etiket
+  static const lavenderSoft = Color(0xFFEDE7FD);
+  static const label = Color(0xFF8A6BE6); // küçük mor başlıklar
+  static const midnight = Color(0xFF5B6A9E); // tozlu çelik mavisi
+  static const emerald = Color(0xFF38795B);
+  static const mint = Color(0xFF32BD7C); // parlak yeşil hap
+  static const rose = Color(0xFFB86589); // erik pembesi
+  static const roseLight = Color(0xFFD095AE);
+  static const burgundy = Color(0xFF932220); // kiremit bordo
+  static const coral = Color(0xFFC1444A);
+  static const gold = Color(0xFFD1A333);
+  static const goldLight = Color(0xFFE8C260);
+  static const goldDeep = Color(0xFF7A5A1E);
+  static const night = Color(0xFF201F25); // koyu bilgi kartı
 
   static const cardCycle = [purple, midnight, emerald, rose, burgundy];
 
-  /// Kart yüzeyindeki metin rengi (gül pembesi açık olduğu için mürekkep).
+  /// Kart yüzeyindeki metin rengi.
   static Color onCard(Color c) =>
-      c.computeLuminance() > 0.55 ? ink : const Color(0xFFFFFFFF);
+      c.computeLuminance() > 0.6 ? ink : const Color(0xFFFFFFFF);
 }
 
 abstract final class EmuText {

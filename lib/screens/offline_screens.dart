@@ -15,11 +15,35 @@ class OfflineSetupScreen extends StatefulWidget {
   State<OfflineSetupScreen> createState() => _OfflineSetupScreenState();
 }
 
+const _lastNamesKey = 'emukim.lastNames';
+
 class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
   final List<TextEditingController> _names = List.generate(
     3,
     (_) => TextEditingController(),
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLast();
+  }
+
+  /// Önceki maçın oyuncularını otomatik doldur.
+  Future<void> _loadLast() async {
+    final prefs = await SharedPreferences.getInstance();
+    final last = prefs.getStringList(_lastNamesKey) ?? const [];
+    if (last.length < kMinPlayers || !mounted) return;
+    if (_names.any((c) => c.text.isNotEmpty)) return;
+    setState(() {
+      while (_names.length < last.length) {
+        _names.add(TextEditingController());
+      }
+      for (var i = 0; i < last.length && i < kMaxPlayers; i++) {
+        _names[i].text = last[i];
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -46,6 +70,7 @@ class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
 
   Future<void> _start() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_lastNamesKey, _clean);
     final match = OfflineMatch.create(_clean, prefs: prefs);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -267,6 +292,8 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
           color: m.isImitation ? EmuColors.burgundy : EmuColors.midnight,
           onReady: m.ready,
           onMenu: _menu,
+          step: m.turn + 1,
+          total: m.players.length,
         );
       case OfflineStage.write:
         return AnswerComposer(
@@ -287,6 +314,8 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
           color: EmuColors.emerald,
           onReady: m.ready,
           onMenu: _menu,
+          step: m.turn + 1,
+          total: m.players.length,
         );
       case OfflineStage.guess:
         final p = m.currentPlayer;

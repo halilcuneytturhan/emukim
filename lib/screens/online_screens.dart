@@ -73,6 +73,17 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
 
   String get _nickname => _nick.text.trim();
 
+  /// Davet mesajının tamamı yapıştırılsa bile içindeki 6 haneli kodu bulur.
+  Future<void> _pasteCode() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final m = RegExp(r'(?<!\d)\d{6}(?!\d)').firstMatch(data?.text ?? '');
+    if (m == null) {
+      if (mounted) showEmuSnack(context, 'Panoda 6 haneli oda kodu yok.');
+      return;
+    }
+    setState(() => _code.text = m.group(0)!);
+  }
+
   Future<void> _go(Future<String> Function(OnlineService) action) async {
     final svc = _svc;
     if (svc == null) return;
@@ -191,9 +202,14 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                     EmuColors.ink,
                     size: 26,
                   ).copyWith(letterSpacing: 8),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: '000000',
                     counterText: '',
+                    suffixIcon: IconButton(
+                      tooltip: 'Panodan yapıştır',
+                      icon: const Icon(Icons.content_paste_rounded),
+                      onPressed: _pasteCode,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -223,7 +239,7 @@ class _NotConfigured extends StatelessWidget {
       header: TopBar(title: 'Online oyna', onClose: onBack),
       bottom: EmuButton(
         label: 'Geri dön',
-        color: EmuColors.lavender,
+        color: EmuColors.ink,
         onPressed: onBack,
       ),
       child: Column(

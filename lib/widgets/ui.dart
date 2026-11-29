@@ -9,7 +9,7 @@ class EmuButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.color = EmuColors.purple,
+    this.color = EmuColors.lavender,
     this.glyph,
     this.expand = true,
     this.busy = false,
@@ -99,7 +99,7 @@ class EmuButton extends StatelessWidget {
 }
 
 class TabLabel extends StatelessWidget {
-  const TabLabel(this.text, {super.key, this.color = EmuColors.purple});
+  const TabLabel(this.text, {super.key, this.color = EmuColors.label});
   final String text;
   final Color color;
   @override
@@ -217,8 +217,13 @@ class HandoffView extends StatelessWidget {
     required this.onReady,
     this.color = EmuColors.midnight,
     this.onMenu,
+    this.step,
+    this.total,
   });
 
+  /// İlerleme: kaçıncı kişi / kaç kişi (ör. 2/4).
+  final int? step;
+  final int? total;
   final String name;
   final String subtitle;
   final VoidCallback onReady;
@@ -283,7 +288,37 @@ class HandoffView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          if (step != null && total != null) ...[
+            const SizedBox(height: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < total!; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: i == step! - 1 ? 26 : 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: i < step!
+                          ? EmuColors.lavender
+                          : EmuColors.paperDeep,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$step / $total kişi',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: EmuColors.label,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
           Text(
             'Ekranı yalnızca $name görsün. Hazır olunca dokun.',
             textAlign: TextAlign.center,

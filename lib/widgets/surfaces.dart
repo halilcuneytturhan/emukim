@@ -218,9 +218,9 @@ class FolderCard extends StatelessWidget {
   List<Color> get _colors => gold
       ? const [EmuColors.goldLight, EmuColors.gold, EmuColors.goldDeep]
       : [
-          Color.lerp(color, Colors.white, 0.12)!,
+          Color.lerp(color, Colors.white, 0.08)!,
           color,
-          Color.lerp(color, Colors.black, 0.42)!,
+          Color.lerp(color, Colors.black, 0.30)!,
         ];
 
   @override

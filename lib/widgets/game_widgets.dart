@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -275,6 +277,7 @@ class _GuessBoardState extends State<GuessBoard>
   }
 
   void _assign(String cardId, String playerId) {
+    HapticFeedback.selectionClick();
     setState(() {
       if (_guess[cardId] == playerId) {
         _guess.remove(cardId);
@@ -454,6 +457,84 @@ class _GuessBoardState extends State<GuessBoard>
               'Bir isim yalnızca bir karta verilebilir. Başka karttaki ismi seçersen oradan alınır.',
               style: TextStyle(fontSize: 12, color: EmuColors.inkSoft),
             ),
+            if (cards.length > 1) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  const Expanded(child: TabLabel('Eşleştirmelerin')),
+                  if (_guess.isNotEmpty)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _guess.clear();
+                        _index = 0;
+                      }),
+                      child: const Text(
+                        'Sıfırla',
+                        style: TextStyle(
+                          color: EmuColors.label,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              for (var i = 0; i < cards.length; i++)
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => setState(() => _index = i),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: i == _index
+                            ? EmuColors.lavenderSoft
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: EmuColors.ink.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            '${i + 1}',
+                            style: EmuText.tab(EmuColors.label, size: 14),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              cards[i].text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: EmuColors.inkSoft),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            widget.names[_guess[cards[i].id]] ?? '—',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: _guess.containsKey(cards[i].id)
+                                  ? EmuColors.ink
+                                  : EmuColors.inkSoft,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ],
           ?widget.status,
         ],
@@ -592,13 +673,17 @@ class FlipRevealCard extends StatefulWidget {
     required this.card,
     required this.names,
     required this.roundNo,
-    required this.delay,
+    this.delay,
+    this.revealAll,
   });
 
   final RevealCard card;
   final Map<String, String> names;
   final int roundNo;
-  final Duration delay;
+
+  /// null ise kart dokununca döner (masada tek tek açmak için).
+  final Duration? delay;
+  final ValueListenable<bool>? revealAll;
 
   @override
   State<FlipRevealCard> createState() => _FlipRevealCardState();
@@ -614,39 +699,58 @@ class _FlipRevealCardState extends State<FlipRevealCard>
   @override
   void initState() {
     super.initState();
-    Future.delayed(widget.delay, () {
-      if (mounted) _c.forward();
-    });
+    final d = widget.delay;
+    if (d != null) {
+      Future.delayed(d, () {
+        if (mounted) _c.forward();
+      });
+    }
+    widget.revealAll?.addListener(_onAll);
+    if (widget.revealAll?.value == true) _c.value = 1;
+  }
+
+  void _onAll() {
+    if (widget.revealAll!.value && mounted) _flip();
+  }
+
+  void _flip() {
+    if (_c.isAnimating || _c.value == 1) return;
+    HapticFeedback.lightImpact();
+    _c.forward();
   }
 
   @override
   void dispose() {
+    widget.revealAll?.removeListener(_onAll);
     _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        final t = Curves.easeInOut.transform(_c.value);
-        final angle = t * pi;
-        final showBack = angle > pi / 2;
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.0012)
-            ..rotateY(angle),
-          child: showBack
-              ? Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()..rotateY(pi),
-                  child: _back(),
-                )
-              : _front(),
-        );
-      },
+    return GestureDetector(
+      onTap: _flip,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = Curves.easeInOut.transform(_c.value);
+          final angle = t * pi;
+          final showBack = angle > pi / 2;
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateY(angle),
+            child: showBack
+                ? Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()..rotateY(pi),
+                    child: _back(),
+                  )
+                : _front(),
+          );
+        },
+      ),
     );
   }
 
@@ -655,14 +759,37 @@ class _FlipRevealCardState extends State<FlipRevealCard>
     return FolderCard(
       color: roundColor(widget.roundNo),
       gold: imitation,
-      tabLabel: 'KAPALI',
-      child: Text(
-        '“${widget.card.text}”',
-        style: const TextStyle(
-          fontSize: 18,
-          height: 1.3,
-          fontWeight: FontWeight.w800,
-        ),
+      tabLabel: 'Kimin?',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '“${widget.card.text}”',
+            style: const TextStyle(
+              fontSize: 19,
+              height: 1.3,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(Icons.touch_app_rounded, size: 18),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'Çevirmek için dokun',
+                  overflow: TextOverflow.ellipsis,
+                  style: EmuText.tab(
+                    imitation ? EmuColors.ink : Colors.white,
+                    size: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -680,7 +807,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
         .map((e) => '${widget.names[e.key]}: ${widget.names[e.value]} sandı')
         .toList();
     return FolderCard(
-      color: imitation ? EmuColors.gold : EmuColors.ink,
+      color: imitation ? EmuColors.gold : EmuColors.night,
       gold: imitation,
       tabLabel: author.toUpperCase(),
       tabAlignment: 0.06,
@@ -748,7 +875,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
   );
 }
 
-class RevealList extends StatelessWidget {
+class RevealList extends StatefulWidget {
   const RevealList({
     super.key,
     required this.result,
@@ -758,6 +885,22 @@ class RevealList extends StatelessWidget {
   final RoundResult result;
   final Map<String, String> names;
   final String question;
+
+  @override
+  State<RevealList> createState() => _RevealListState();
+}
+
+class _RevealListState extends State<RevealList> {
+  final _all = ValueNotifier(false);
+  RoundResult get result => widget.result;
+  Map<String, String> get names => widget.names;
+  String get question => widget.question;
+
+  @override
+  void dispose() {
+    _all.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -775,6 +918,11 @@ class RevealList extends StatelessWidget {
           question,
           style: const TextStyle(color: EmuColors.inkSoft, height: 1.3),
         ),
+        const SizedBox(height: 6),
+        const Text(
+          'Kartları masada tek tek çevirin. Önce tahmin edin, sonra açın!',
+          style: TextStyle(color: EmuColors.label, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 12),
         if (result.skipped)
           const Padding(
@@ -791,8 +939,30 @@ class RevealList extends StatelessWidget {
               card: result.cards[i],
               names: names,
               roundNo: result.roundNo,
-              delay: Duration(milliseconds: 350 + i * 450),
+              revealAll: _all,
             ),
+          ),
+        if (result.cards.length > 1)
+          ValueListenableBuilder(
+            valueListenable: _all,
+            builder: (context, all, _) => all
+                ? const SizedBox.shrink()
+                : Center(
+                    child: TextButton.icon(
+                      onPressed: () => _all.value = true,
+                      icon: const Icon(
+                        Icons.flip_rounded,
+                        color: EmuColors.label,
+                      ),
+                      label: const Text(
+                        'Hepsini birden aç',
+                        style: TextStyle(
+                          color: EmuColors.label,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
           ),
       ],
     );
@@ -818,7 +988,7 @@ class ScoreTable extends StatelessWidget {
     final rows = totals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     return FolderCard(
-      color: EmuColors.ink,
+      color: EmuColors.night,
       tabLabel: 'SKOR',
       tabAlignment: 0.85,
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),

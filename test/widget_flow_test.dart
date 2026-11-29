@@ -87,6 +87,12 @@ void main() {
         await tapText(t, 'Tahmini kilitle');
       }
       expect(find.text('Tur 1 sonuçları'), findsOneWidget);
+      // kartlar kapalı gelir; tek tek dokununca ya da hepsini birden açınca döner
+      expect(find.text('GERÇEK YAZAR'), findsNothing);
+      await tapText(t, 'Çevirmek için dokun');
+      expect(find.text('GERÇEK YAZAR'), findsOneWidget);
+      await tapText(t, 'Hepsini birden aç');
+      expect(find.text('GERÇEK YAZAR'), findsNWidgets(3));
       await t.pump(const Duration(seconds: 3));
       await t.pumpAndSettle();
       expect(find.text('Sonraki tur'), findsOneWidget);

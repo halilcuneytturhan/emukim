@@ -41,7 +41,7 @@ class FinalView extends StatelessWidget {
       bottom: EmuButton(
         label: 'Ana ekrana dön',
         onPressed: onExit,
-        color: EmuColors.lavender,
+        color: EmuColors.ink,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
