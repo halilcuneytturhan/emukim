@@ -33,10 +33,21 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 1. Supabase'de yeni bir proje oluştur.
 2. **Migration'ları sırayla uygula** (SQL Editor'a yapıştır ya da `supabase db push`):
    - `supabase/migrations/20261129000001_emukim_core.sql` (tablolar, RLS, RPC'ler, Realtime yayını)
-   - `supabase/migrations/20261129000002_emukim_questions.sql` (46 durum kartı)
+   - `supabase/migrations/20261129000002_emukim_questions.sql` (ilk 46 kart)
+   - `supabase/migrations/20261129000003_emukim_v2.sql` (kategoriler, 3/5/7 tur, en komik oylaması, oyuncu çıkarma, tekrar oyna)
+   - `supabase/migrations/20261129000004_emukim_questions_v2.sql` (150 kart + kategoriler)
 3. **Anonim girişi aç**: Dashboard → Authentication → Sign In / Providers → *Allow anonymous sign-ins* açık.
 4. **Realtime**: migration `rooms` ve `room_players` tablolarını `supabase_realtime` yayınına ekler. Database → Publications'ta göründüğünü kontrol et.
 5. Flutter'a yalnızca **herkese açık** iki değeri ver: `SUPABASE_URL` (Project Settings → API → Project URL) ve `SUPABASE_ANON_KEY` (anon / publishable key). `service_role` / secret anahtarı **asla** uygulamaya koyma.
+
+## Özellikler
+
+- 150 durum kartı, 7 kategori (🌙 Gece modu paketi dahil), kategori seçimi
+- Kendi kartlarınızı yazma (Deste > Bizim kartlarımız; tek telefon maçlarına karışır)
+- 3 / 5 / 7 tur (son tur her zaman Taklit), isteğe bağlı 60 sn yazma süresi
+- "En komik" oylaması (+1), maç sonu rozetleri, konfeti, ses ve titreşim (kapatılabilir)
+- Yerel istatistik: kim kimi ne kadar doğru biliyor
+- Online: emoji tepkileri (Realtime broadcast), oda sahibinin oyuncu çıkarması, aynı odada tekrar oyna
 
 ## Mimari
 
@@ -46,6 +57,8 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 | `lib/game/offline_game.dart` | Tek telefon maç durumu + kalıcılık |
 | `lib/game/questions.dart` | Durum kartları (sunucu seed'i buradan üretilir: `python3 tool/gen_questions_sql.py`) |
 | `lib/online/online_service.dart` | Supabase RPC + Realtime istemcisi |
+| `lib/game/history.dart` | Yerel istatistik |
+| `lib/feedback/sfx.dart` | Ses/titreşim (`assets/sounds`, kodla sentezlenmiş) |
 | `lib/widgets/` | Dosya kartları, gren/sim dokusu, nokta matris rakamlar, piksel ikonlar |
 | `supabase/migrations/` | Şema, RLS ve sunucu fonksiyonları |
 
@@ -58,3 +71,7 @@ flutter analyze
 flutter test                      # kurallar, offline maç, ekran akışı (küçük ekran + klavye)
 supabase/tests/run_local.sh       # yerel PostgreSQL 16 ile migration + sunucu testleri
 ```
+
+## Lisanslar
+
+Yazı tipleri: Plus Jakarta Sans ve IBM Plex Mono, SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).

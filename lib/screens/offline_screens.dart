@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/offline_game.dart';
+import '../game/custom_questions.dart';
+import '../game/history.dart';
+import '../game/questions.dart';
 import '../game/rules.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
@@ -31,6 +34,8 @@ class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
 
   /// Önceki maçın oyuncularını otomatik doldur.
   Future<void> _loadLast() async {
+    final custom = await CustomQuestions.load();
+    if (mounted) setState(() => _custom = custom);
     final prefs = await SharedPreferences.getInstance();
     final last = prefs.getStringList(_lastNamesKey) ?? const [];
     if (last.length < kMinPlayers || !mounted) return;
@@ -68,10 +73,31 @@ class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
       _error == null &&
       _names.length >= kMinPlayers;
 
+  int _rounds = kRounds;
+  final Set<QCat> _cats = {...QCat.values}..remove(QCat.gece);
+  bool _useCustom = true;
+  bool _timer = false;
+  bool _funny = true;
+  List<String> _custom = const [];
+
+  MatchSettings get _settings => MatchSettings(
+    rounds: _rounds,
+    categories: _cats.length == QCat.values.length ? const {} : {..._cats},
+    customQuestions: _useCustom ? _custom : const [],
+    writeSeconds: _timer ? 60 : 0,
+    funnyVote: _funny,
+  );
+
+  int get _poolSize => _settings.pool().length;
+
   Future<void> _start() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_lastNamesKey, _clean);
-    final match = OfflineMatch.create(_clean, prefs: prefs);
+    final match = OfflineMatch.create(
+      _clean,
+      prefs: prefs,
+      settings: _settings,
+    );
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => OfflineGameScreen(match: match)),
@@ -88,7 +114,7 @@ class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
       bottom: EmuButton(
         label: 'Maçı başlat',
         glyph: PixelGlyph.spark,
-        onPressed: _valid ? _start : null,
+        onPressed: _valid && _poolSize >= _rounds ? _start : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,6 +190,91 @@ class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          const SizedBox(height: 26),
+          const TabLabel('Maç ayarları'),
+          const SizedBox(height: 10),
+          const Text(
+            'Tur sayısı',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final r in kRoundOptions)
+                _Choice(
+                  label: '$r tur',
+                  selected: _rounds == r,
+                  onTap: () => setState(() => _rounds = r),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Son tur her zaman Taklit turudur.',
+            style: TextStyle(fontSize: 12, color: EmuColors.inkSoft),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Kategoriler',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in QCat.values)
+                _Choice(
+                  label: c == QCat.gece ? '🌙 ${c.label}' : c.label,
+                  selected: _cats.contains(c),
+                  onTap: () => setState(() {
+                    if (!_cats.remove(c)) _cats.add(c);
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _poolSize < _rounds
+                ? 'Bu seçimle yeterli kart yok. Kategori ekle.'
+                : '$_poolSize kart arasından seçilecek.',
+            style: TextStyle(
+              fontSize: 12,
+              color: _poolSize < _rounds ? EmuColors.coral : EmuColors.inkSoft,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _useCustom && _custom.isNotEmpty,
+            onChanged: _custom.isEmpty
+                ? null
+                : (v) => setState(() => _useCustom = v),
+            title: Text('Kendi kartlarımızı kat (${_custom.length})'),
+            subtitle: const Text(
+              'Alt menüdeki Deste sekmesinden kart yazabilirsin.',
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _timer,
+            onChanged: (v) => setState(() => _timer = v),
+            title: const Text('Yazma süresi: 60 saniye'),
+            subtitle: const Text(
+              'Süre dolunca yazılan gönderilir; boşsa kart eklenmez.',
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _funny,
+            onChanged: (v) => setState(() => _funny = v),
+            title: const Text('En komik cevap oylaması'),
+            subtitle: const Text(
+              'Her turda masa bir kartı seçer, yazarı +1 alır.',
+            ),
+          ),
         ],
       ),
     );
@@ -195,7 +306,29 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
     super.dispose();
   }
 
-  void _onChange() => setState(() {});
+  bool _recorded = false;
+
+  void _onChange() {
+    if (m.stage == OfflineStage.finished && !_recorded) {
+      _recorded = true;
+      MatchHistory.record(m.names, m.results);
+    }
+    setState(() {});
+  }
+
+  /// Aynı oyuncular ve ayarlarla yeni maç (Taklit hedefleri ve sorular yeniden çekilir).
+  Future<void> _rematch() async {
+    final prefs = await SharedPreferences.getInstance();
+    final next = OfflineMatch.create(
+      m.players.map((p) => p.name).toList(),
+      prefs: prefs,
+      settings: m.settings,
+    );
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => OfflineGameScreen(match: next)),
+    );
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -256,7 +389,10 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
     switch (m.stage) {
       case OfflineStage.roundIntro:
         return EmuPage(
-          header: TopBar(title: 'Tur ${m.roundNo}/$kRounds', trailing: menu),
+          header: TopBar(
+            title: 'Tur ${m.roundNo}/${m.totalRounds}',
+            trailing: menu,
+          ),
           bottom: EmuButton(
             label: 'Cevapları topla',
             glyph: PixelGlyph.phone,
@@ -277,7 +413,11 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
                 style: const TextStyle(color: EmuColors.inkSoft, height: 1.35),
               ),
               const SizedBox(height: 16),
-              QuestionCard(roundNo: m.roundNo, question: m.question),
+              QuestionCard(
+                roundNo: m.roundNo,
+                totalRounds: m.totalRounds,
+                question: m.question,
+              ),
               const SizedBox(height: 16),
               ScoreTable(totals: m.totals, names: m.names),
             ],
@@ -299,8 +439,11 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
         return AnswerComposer(
           key: ValueKey('write-${m.currentPlayer.id}'),
           roundNo: m.roundNo,
+          totalRounds: m.totalRounds,
           question: m.question,
           imitationTargetName: m.currentTarget,
+          timeLimit: m.settings.writeSeconds,
+          onTimeout: (t) => m.submitAnswer(t, timedOut: true),
           header: TopBar(
             title:
                 '${m.currentPlayer.name} yazıyor · ${m.turn + 1}/${m.players.length}',
@@ -322,6 +465,7 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
         return GuessBoard(
           key: ValueKey('guess-${p.id}'),
           roundNo: m.roundNo,
+          totalRounds: m.totalRounds,
           question: m.question,
           cards: m.cardsFor(p.id).map((e) => AnonCard(e.key, e.value)).toList(),
           names: m.namesFor(p.id),
@@ -342,14 +486,21 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
         return EmuPage(
           header: TopBar(title: 'Herkes baksın', trailing: menu),
           bottom: EmuButton(
-            label: m.roundNo >= kRounds ? 'Final skorları' : 'Sonraki tur',
+            label: m.roundNo >= m.totalRounds
+                ? 'Final skorları'
+                : 'Sonraki tur',
             glyph: PixelGlyph.spark,
             onPressed: m.nextRound,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              RevealList(result: r, names: m.names, question: m.question),
+              RevealList(
+                result: r,
+                names: m.names,
+                question: m.question,
+                onFunny: m.settings.funnyVote ? m.setFunny : null,
+              ),
               const SizedBox(height: 8),
               ScoreTable(totals: m.totals, names: m.names, gained: r.points),
             ],
@@ -359,8 +510,57 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
         return FinalView(
           results: m.results,
           names: m.names,
+          questionOf: m.questionOf,
           onExit: () => Navigator.of(context).pop(),
+          onRematch: _rematch,
         );
     }
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          decoration: BoxDecoration(
+            color: selected ? EmuColors.purple : Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: (selected ? EmuColors.purple : EmuColors.ink).withValues(
+                  alpha: selected ? 0.3 : 0.06,
+                ),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : EmuColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

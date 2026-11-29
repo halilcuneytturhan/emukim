@@ -3,11 +3,13 @@ import 'dart:math';
 /// EmuKim kuralları: hem offline oyun hem de sunucu ile aynı mantık.
 const int kMinPlayers = 3;
 const int kMaxPlayers = 6;
-const int kRounds = 5;
-const int kImitationRound = 5; // 1 tabanlı: son tur
+const int kRounds = 5; // varsayılan
+const List<int> kRoundOptions = [3, 5, 7];
 const int kMaxAnswerLength = 120;
 
-bool isImitationRound(int roundNo) => roundNo == kImitationRound;
+/// Son tur her zaman Taklit turudur.
+bool isImitationRound(int roundNo, [int totalRounds = kRounds]) =>
+    roundNo == totalRounds;
 
 /// Her oyuncuya kendisi dışında bir hedef atar; herkes tam bir kez hedef olur.
 /// Dönen map: oyuncu -> taklit edeceği oyuncu.
@@ -89,9 +91,15 @@ class RoundResult {
     required this.cards,
     required this.points,
     required this.skipped,
+    this.isImitation = false,
+    this.funnyCardId,
   });
 
   final int roundNo;
+  final bool isImitation;
+
+  /// Masanın "en komik" seçtiği kart (yazarı +1 puan alır).
+  final String? funnyCardId;
   final int questionId;
   final List<RevealCard> cards;
   final Map<String, int> points;
@@ -103,6 +111,8 @@ class RoundResult {
     'cards': cards.map((c) => c.toJson()).toList(),
     'points': points,
     'skipped': skipped,
+    'is_imitation': isImitation,
+    'funny_card_id': funnyCardId,
   };
 
   factory RoundResult.fromJson(Map<String, dynamic> j) => RoundResult(
@@ -115,7 +125,27 @@ class RoundResult {
       (k, v) => MapEntry(k as String, (v as num).toInt()),
     ),
     skipped: j['skipped'] as bool? ?? false,
+    isImitation: j['is_imitation'] as bool? ?? false,
+    funnyCardId: j['funny_card_id'] as String?,
   );
+
+  /// En komik kart seçimini değiştirir; eski seçimin puanını geri alır.
+  RoundResult withFunny(String? cardId) {
+    final p = Map.of(points);
+    final old = cards.where((c) => c.cardId == funnyCardId).firstOrNull;
+    if (old != null) p[old.authorId] = (p[old.authorId] ?? 1) - 1;
+    final neu = cards.where((c) => c.cardId == cardId).firstOrNull;
+    if (neu != null) p[neu.authorId] = (p[neu.authorId] ?? 0) + 1;
+    return RoundResult(
+      roundNo: roundNo,
+      questionId: questionId,
+      cards: cards,
+      points: p,
+      skipped: skipped,
+      isImitation: isImitation,
+      funnyCardId: neu?.cardId,
+    );
+  }
 }
 
 /// Bir tahminin geçerli olup olmadığını denetler.
@@ -165,6 +195,7 @@ RoundResult scoreRound({
       ],
       points: points,
       skipped: true,
+      isImitation: targets != null,
     );
   }
   final cardAuthor = {for (final a in answers.keys) cardIds[a]!: a};
@@ -214,6 +245,7 @@ RoundResult scoreRound({
     cards: cards,
     points: points,
     skipped: false,
+    isImitation: targets != null,
   );
 }
 
@@ -258,4 +290,59 @@ FoolingAnswer? mostFoolingAnswer(List<RoundResult> rounds) {
 String randomId(Random rng) {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
   return List.generate(16, (_) => chars[rng.nextInt(chars.length)]).join();
+}
+
+/// Maç sonu ödülü.
+class Award {
+  const Award(this.title, this.description, this.winners, this.value);
+  final String title;
+  final String description;
+  final List<String> winners;
+  final int value;
+}
+
+List<String> _topOf(Map<String, int> m) {
+  if (m.isEmpty) return const [];
+  final best = m.values.reduce(max);
+  if (best <= 0) return const [];
+  return m.entries.where((e) => e.value == best).map((e) => e.key).toList();
+}
+
+/// Maç sonu ödüllerini hesaplar. Değeri 0 olan ödül verilmez.
+List<Award> computeAwards(List<String> players, List<RoundResult> rounds) {
+  final detective = {for (final p in players) p: 0};
+  final fooler = {for (final p in players) p: 0};
+  final giveaway = {for (final p in players) p: 0};
+  final comedian = {for (final p in players) p: 0};
+  for (final r in rounds) {
+    if (r.skipped) continue;
+    for (final c in r.cards) {
+      for (final g in c.guesses.entries) {
+        if (g.value == c.authorId) {
+          detective[g.key] = (detective[g.key] ?? 0) + 1;
+          giveaway[c.authorId] = (giveaway[c.authorId] ?? 0) + 1;
+        } else {
+          fooler[c.authorId] = (fooler[c.authorId] ?? 0) + 1;
+        }
+      }
+      if (r.funnyCardId == c.cardId) {
+        comedian[c.authorId] = (comedian[c.authorId] ?? 0) + 1;
+      }
+    }
+  }
+  Award? a(String t, String d, Map<String, int> m) {
+    final w = _topOf(m);
+    return w.isEmpty ? null : Award(t, d, w, m[w.first]!);
+  }
+
+  return [
+    a('Dedektif', 'En çok yazarı doğru bilen', detective),
+    a(
+      'Herkesi kandıran',
+      'Cevapları en çok yanlış kişiye yakıştırılan',
+      fooler,
+    ),
+    a('Kendini ele veren', 'Cevapları en kolay tanınan', giveaway),
+    a('Komedyen', 'En çok "en komik" seçilen', comedian),
+  ].whereType<Award>().toList();
 }

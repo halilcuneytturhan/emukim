@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../feedback/sfx.dart';
 import '../game/questions.dart';
+import '../widgets/confetti.dart';
 import '../game/rules.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
@@ -17,19 +19,121 @@ import '../widgets/ui.dart';
 String questionText(int id) =>
     (id >= 0 && id < kQuestions.length) ? kQuestions[id] : '';
 
-class FinalView extends StatelessWidget {
+class FinalView extends StatefulWidget {
   const FinalView({
     super.key,
     required this.results,
     required this.names,
     required this.onExit,
+    this.questionOf,
+    this.onRematch,
+    this.rematchLabel = 'Aynı ekiple tekrar oyna',
   });
   final List<RoundResult> results;
   final Map<String, String> names;
   final VoidCallback onExit;
+  final String Function(RoundResult r)? questionOf;
+  final VoidCallback? onRematch;
+  final String rematchLabel;
+
+  @override
+  State<FinalView> createState() => _FinalViewState();
+}
+
+class _FinalViewState extends State<FinalView> {
+  List<RoundResult> get results => widget.results;
+  Map<String, String> get names => widget.names;
+  VoidCallback get onExit => widget.onExit;
+  String questionOf(RoundResult r) =>
+      widget.questionOf?.call(r) ?? questionOf(r);
+
+  @override
+  void initState() {
+    super.initState();
+    Fx.play(Sfx.win);
+  }
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        _content(context),
+        const Positioned.fill(child: Confetti()),
+      ],
+    );
+  }
+
+  List<Widget> _awards() {
+    final awards = computeAwards(names.keys.toList(), results);
+    if (awards.isEmpty) return const [];
+    const colors = [
+      EmuColors.midnight,
+      EmuColors.burgundy,
+      EmuColors.emerald,
+      EmuColors.rose,
+    ];
+    return [
+      const TabLabel('Maçın rozetleri'),
+      const SizedBox(height: 10),
+      SizedBox(
+        height: 170,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          itemCount: awards.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (context, i) {
+            final a = awards[i];
+            return SizedBox(
+              width: 200,
+              child: FolderCard(
+                color: colors[i % colors.length],
+                showTab: false,
+                elevation: 0.5,
+                radius: 26,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DotMatrixText(
+                      a.value.toString().padLeft(2, '0'),
+                      dot: 3.4,
+                      color: Colors.white,
+                    ),
+                    const Spacer(),
+                    Text(
+                      a.title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      a.winners.map((w) => names[w]).join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      a.description,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ];
+  }
+
+  Widget _content(BuildContext context) {
     final totals = totalScores(names.keys.toList(), results);
     final win = winners(totals);
     final fool = mostFoolingAnswer(results);
@@ -38,10 +142,23 @@ class FinalView extends StatelessWidget {
         : 'Ortak kazananlar: ${win.map((w) => names[w]).join(', ')}';
     return EmuPage(
       header: TopBar(title: 'Maç bitti', onClose: onExit),
-      bottom: EmuButton(
-        label: 'Ana ekrana dön',
-        onPressed: onExit,
-        color: EmuColors.ink,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.onRematch != null) ...[
+            EmuButton(
+              label: widget.rematchLabel,
+              glyph: PixelGlyph.spark,
+              onPressed: widget.onRematch,
+            ),
+            const SizedBox(height: 10),
+          ],
+          EmuButton(
+            label: 'Ana ekrana dön',
+            onPressed: onExit,
+            color: EmuColors.ink,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,14 +177,14 @@ class FinalView extends StatelessWidget {
           const SizedBox(height: 14),
           ScoreTable(totals: totals, names: names, highlight: win),
           const SizedBox(height: 22),
+          ..._awards(),
+          const SizedBox(height: 22),
           if (fool != null) ...[
             const TabLabel('En çok kişiyi yanıltan cevap'),
             const SizedBox(height: 10),
             FolderCard(
-              color: isImitationRound(fool.round.roundNo)
-                  ? EmuColors.gold
-                  : EmuColors.rose,
-              gold: isImitationRound(fool.round.roundNo),
+              color: fool.round.isImitation ? EmuColors.gold : EmuColors.rose,
+              gold: fool.round.isImitation,
               tabLabel: '${fool.card.wrongCount} KİŞİ YANILDI',
               tabWidth: 160,
               child: Column(
@@ -75,7 +192,7 @@ class FinalView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    questionText(fool.round.questionId),
+                    questionOf(fool.round),
                     style: const TextStyle(fontSize: 13, height: 1.3),
                   ),
                   const SizedBox(height: 10),
@@ -102,10 +219,10 @@ class FinalView extends StatelessWidget {
               color: EmuColors.midnight,
               onPressed: () => showShareSheet(
                 context,
-                question: questionText(fool.round.questionId),
+                question: questionOf(fool.round),
                 answer: fool.card.text,
                 author: names[fool.card.authorId],
-                imitation: isImitationRound(fool.round.roundNo),
+                imitation: fool.round.isImitation,
               ),
             ),
           ] else
@@ -129,10 +246,10 @@ class FinalView extends StatelessWidget {
                   icon: const Icon(Icons.ios_share_rounded),
                   onPressed: () => showShareSheet(
                     context,
-                    question: questionText(r.questionId),
+                    question: questionOf(r),
                     answer: c.text,
                     author: names[c.authorId],
-                    imitation: isImitationRound(r.roundNo),
+                    imitation: r.isImitation,
                   ),
                 ),
               ),

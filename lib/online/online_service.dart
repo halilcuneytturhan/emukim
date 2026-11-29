@@ -52,6 +52,10 @@ class OnlineState {
       phase = j['room']['phase'] as String,
       question = j['room']['question'] as String?,
       isImitation = j['room']['is_imitation'] as bool,
+      roundCount = j['room']['round_count'] as int? ?? kRounds,
+      categories = ((j['room']['categories'] as List?) ?? const [])
+          .cast<String>(),
+      myFunnyVote = j['my_funny_vote'] as String?,
       answersCount = j['room']['answers_count'] as int,
       guessesCount = j['room']['guesses_count'] as int,
       playerCount = j['room']['player_count'] as int,
@@ -82,7 +86,9 @@ class OnlineState {
 
   final String roomId, code, hostId, status, phase, me;
   final int roundNo, answersCount, guessesCount, playerCount, version;
-  final String? question, myAnswer, myTarget;
+  final String? question, myAnswer, myTarget, myFunnyVote;
+  final int roundCount;
+  final List<String> categories;
   final bool isImitation, guessLocked;
   final List<OnlinePlayer> players;
   final List<MapEntry<String, String>>? cards;
@@ -120,6 +126,13 @@ class OnlineService extends ChangeNotifier {
   bool _refreshing = false;
   bool _again = false;
   String? error;
+
+  /// Odadan çıkarıldıysa true (oda sahibi tarafından).
+  bool removed = false;
+
+  /// Gelen emoji tepkileri (gönderen takma adı, emoji).
+  final StreamController<(String, String)> reactions =
+      StreamController.broadcast();
 
   static Future<OnlineService> connect() async {
     await OnlineInit.ensure();
@@ -195,6 +208,15 @@ class OnlineService extends ChangeNotifier {
           ),
           callback: (_) => refresh(roomId),
         )
+        .onBroadcast(
+          event: 'react',
+          callback: (p) {
+            final e = p['emoji'] as String?;
+            if (e != null && _reactionEmojis.contains(e)) {
+              reactions.add((p['from'] as String? ?? '', e));
+            }
+          },
+        )
         .subscribe();
   }
 
@@ -229,6 +251,13 @@ class OnlineService extends ChangeNotifier {
         error = null;
         notifyListeners();
       } while (_again);
+    } on OnlineException catch (e) {
+      if (state != null && e.message.contains('Odada değilsin')) {
+        removed = true;
+        _poll?.cancel();
+      }
+      error = e.message;
+      notifyListeners();
     } catch (e) {
       error = '$e';
       notifyListeners();
@@ -256,6 +285,30 @@ class OnlineService extends ChangeNotifier {
   });
   Future<void> nextRound() => _act('next_round', {'p_round': state!.roundNo});
   Future<void> tick() => _act('tick', {});
+  Future<void> setOptions(int rounds, List<String> categories) => _act(
+    'set_room_options',
+    {'p_round_count': rounds, 'p_categories': categories},
+  );
+  Future<void> voteFunny(String cardId) =>
+      _act('vote_funny', {'p_round': state!.roundNo, 'p_card': cardId});
+  Future<void> kick(String userId) => _act('kick_player', {'p_user': userId});
+  Future<void> rematch() => _act('rematch', {});
+
+  static const _reactionEmojis = ['😂', '😱', '🫣', '🔥', '👏', '🤔'];
+  static List<String> get reactionEmojis => _reactionEmojis;
+
+  /// Emoji tepkisi: veritabanına yazılmaz, yalnızca odadakilere yayınlanır.
+  Future<void> react(String emoji) async {
+    final s = state;
+    final ch = _channel;
+    if (s == null || ch == null || !_reactionEmojis.contains(emoji)) return;
+    final me = s.names[s.me] ?? '';
+    reactions.add((me, emoji));
+    await ch.sendBroadcastMessage(
+      event: 'react',
+      payload: {'emoji': emoji, 'from': me},
+    );
+  }
 
   Future<void> _act(String fn, Map<String, dynamic> params) async {
     final room = state!.roomId;

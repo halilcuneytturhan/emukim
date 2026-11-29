@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../game/questions.dart';
 import '../game/rules.dart';
 import '../online/online_service.dart';
 import '../theme/palette.dart';
@@ -322,6 +323,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
     WidgetsBinding.instance.removeObserver(this);
     svc.removeListener(_changed);
     _clock?.cancel();
+    _reactSub?.cancel();
     svc.close();
     super.dispose();
   }
@@ -371,28 +373,87 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _confirmKick(OnlinePlayer p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${p.nickname} çıkarılsın mı?'),
+        content: const Text('Kodla tekrar katılabilir.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Çıkar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) _do(() => svc.kick(p.id));
+  }
+
+  StreamSubscription<(String, String)>? _reactSub;
+  final List<_FloatingEmoji> _floating = [];
+  int _emojiSeq = 0;
+
+  void _onReaction((String, String) r) {
+    final id = _emojiSeq++;
+    setState(() => _floating.add(_FloatingEmoji(id, r.$2, r.$1)));
+    Future.delayed(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _floating.removeWhere((e) => e.id == id));
+    });
+  }
+
+  bool _removedShown = false;
+
   @override
   Widget build(BuildContext context) {
     final s = svc.state;
+    _reactSub ??= svc.reactions.stream.listen(_onReaction);
+    if (svc.removed && !_removedShown) {
+      _removedShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showEmuSnack(context, 'Oda sahibi seni odadan çıkardı.');
+        Navigator.of(context).pop();
+      });
+    }
     return PopScope(
       canPop: s == null || s.status != 'playing',
-      child: s == null
-          ? EmuPage(
-              header: TopBar(
-                title: 'Oda',
-                onClose: () => Navigator.of(context).pop(),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 80),
-                child: Center(
-                  child: svc.error == null
-                      ? const CircularProgressIndicator(color: EmuColors.purple)
-                      : Text(svc.error!, textAlign: TextAlign.center),
-                ),
-              ),
-            )
-          : _body(s),
+      child: Stack(
+        children: [
+          _page(s),
+          for (final e in _floating)
+            Positioned(
+              key: ValueKey(e.id),
+              right: 24.0 + (e.id % 4) * 34,
+              bottom: 120,
+              child: IgnorePointer(child: _EmojiBubble(e)),
+            ),
+        ],
+      ),
     );
+  }
+
+  Widget _page(OnlineState? s) {
+    return s == null
+        ? EmuPage(
+            header: TopBar(
+              title: 'Oda',
+              onClose: () => Navigator.of(context).pop(),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 80),
+              child: Center(
+                child: svc.error == null
+                    ? const CircularProgressIndicator(color: EmuColors.purple)
+                    : Text(svc.error!, textAlign: TextAlign.center),
+              ),
+            ),
+          )
+        : _body(s);
   }
 
   Widget _status(String text, {int? seconds}) => Padding(
@@ -433,7 +494,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   Widget _body(OnlineState s) {
     final roundTitle = s.isImitation
         ? 'Taklit turu'
-        : 'Tur ${s.roundNo}/$kRounds';
+        : 'Tur ${s.roundNo}/${s.roundCount}';
     switch (s.phase) {
       case 'lobby':
         return _lobby(s);
@@ -451,6 +512,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         return AnswerComposer(
           key: ValueKey('w${s.roundNo}'),
           roundNo: s.roundNo,
+          totalRounds: s.roundCount,
           question: s.question ?? '',
           imitationTargetName: s.myTarget == null ? null : s.names[s.myTarget],
           header: _header(s, roundTitle),
@@ -471,6 +533,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         return GuessBoard(
           key: ValueKey('g${s.roundNo}'),
           roundNo: s.roundNo,
+          totalRounds: s.roundCount,
           question: s.question ?? '',
           cards: [
             for (final c in s.cards ?? const <MapEntry<String, String>>[])
@@ -492,7 +555,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           header: _header(s, 'Sonuçlar'),
           bottom: s.isHost
               ? EmuButton(
-                  label: s.roundNo >= kRounds
+                  label: s.roundNo >= s.roundCount
                       ? 'Final skorları'
                       : 'Sonraki tur',
                   glyph: PixelGlyph.spark,
@@ -512,7 +575,23 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                   result: r,
                   names: s.names,
                   question: s.question ?? '',
+                  onFunny: (id) => _do(() => svc.voteFunny(id)),
                 ),
+              if (r != null && !r.skipped)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    s.myFunnyVote == null
+                        ? 'Kartı çevir, en komiğine ⭐ ver. En çok oyu alan +1 alır.'
+                        : 'Oyunu verdin. İstersen başka karta geçebilirsin.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: EmuColors.label,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ReactionBar(onReact: svc.react),
               const SizedBox(height: 8),
               ScoreTable(totals: totals, names: s.names, gained: r?.points),
             ],
@@ -524,6 +603,8 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           results: s.reveals,
           names: s.names,
           onExit: () => Navigator.of(context).pop(),
+          rematchLabel: 'Aynı odada tekrar oyna',
+          onRematch: s.isHost ? () => _do(svc.rematch) : null,
         );
     }
   }
@@ -590,6 +671,86 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _roomOptions(OnlineState s) {
+    final all = s.categories.isEmpty;
+    final selected = {
+      for (final c in QCat.values)
+        if (all || s.categories.contains(c.code)) c,
+    };
+    void setCats(Set<QCat> next) {
+      if (next.isEmpty) return;
+      _do(
+        () => svc.setOptions(
+          s.roundCount,
+          next.length == QCat.values.length
+              ? <String>[]
+              : [for (final c in next) c.code],
+        ),
+      );
+    }
+
+    Widget chip(String label, bool on, VoidCallback? onTap) => Padding(
+      padding: const EdgeInsets.only(right: 8, bottom: 8),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: on ? EmuColors.purple : const Color(0xFFEDEDEF),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: on ? Colors.white : EmuColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TabLabel(s.isHost ? 'Maç ayarları' : 'Maç ayarları · oda sahibi seçer'),
+        const SizedBox(height: 8),
+        Wrap(
+          children: [
+            for (final r in kRoundOptions)
+              chip(
+                '$r tur',
+                s.roundCount == r,
+                s.isHost
+                    ? () => _do(
+                        () =>
+                            svc.setOptions(r, all ? <String>[] : s.categories),
+                      )
+                    : null,
+              ),
+          ],
+        ),
+        Wrap(
+          children: [
+            for (final c in QCat.values)
+              chip(
+                c == QCat.gece ? '🌙 ${c.label}' : c.label,
+                selected.contains(c),
+                s.isHost
+                    ? () => setCats(
+                        selected.contains(c)
+                            ? ({...selected}..remove(c))
+                            : ({...selected, c}),
+                      )
+                    : null,
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -671,6 +832,8 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
             ),
           ),
           const SizedBox(height: 18),
+          _roomOptions(s),
+          const SizedBox(height: 18),
           TabLabel(
             'Oyuncular · ${s.players.length}/$kMaxPlayers · $readyCount hazır',
           ),
@@ -716,7 +879,92 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                       size: 11,
                     ),
                   ),
+                  if (s.isHost && p.id != s.me)
+                    IconButton(
+                      tooltip: '${p.nickname} adlı oyuncuyu çıkar',
+                      onPressed: () => _confirmKick(p),
+                      icon: const Icon(Icons.person_remove_outlined, size: 20),
+                    ),
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FloatingEmoji {
+  _FloatingEmoji(this.id, this.emoji, this.from);
+  final int id;
+  final String emoji;
+  final String from;
+}
+
+class _EmojiBubble extends StatelessWidget {
+  const _EmojiBubble(this.e);
+  final _FloatingEmoji e;
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 2100),
+      builder: (context, t, child) => Opacity(
+        opacity: t < 0.75 ? 1 : (1 - (t - 0.75) * 4).clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, -260 * t), child: child),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(e.emoji, style: const TextStyle(fontSize: 38)),
+          Text(
+            e.from,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: EmuColors.inkSoft,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Odadakilere anlık emoji tepkisi gönderir.
+class ReactionBar extends StatelessWidget {
+  const ReactionBar({super.key, required this.onReact});
+  final void Function(String emoji) onReact;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: EmuColors.ink.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final e in OnlineService.reactionEmojis)
+            Semantics(
+              button: true,
+              label: 'Tepki: $e',
+              child: InkResponse(
+                radius: 26,
+                onTap: () => onReact(e),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(e, style: const TextStyle(fontSize: 26)),
+                ),
               ),
             ),
         ],

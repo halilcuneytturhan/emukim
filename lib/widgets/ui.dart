@@ -160,17 +160,21 @@ class EmuPage extends StatelessWidget {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: PaperBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              ?header,
-              Expanded(child: body),
-              if (bottom != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-                  child: bottom,
-                ),
-            ],
+        // Liste öğelerinin dokunma efektleri kâğıt zeminin üstünde görünsün
+        child: Material(
+          type: MaterialType.transparency,
+          child: SafeArea(
+            child: Column(
+              children: [
+                ?header,
+                Expanded(child: body),
+                if (bottom != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                    child: bottom,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

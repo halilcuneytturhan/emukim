@@ -77,7 +77,7 @@ void main() {
     () {
       final targets = {'a': 'b', 'b': 'c', 'c': 'd', 'd': 'a'};
       final r = scoreRound(
-        roundNo: kImitationRound,
+        roundNo: kRounds,
         questionId: 0,
         players: players,
         answers: answers,

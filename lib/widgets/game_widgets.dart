@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'dart:math';
@@ -5,13 +7,15 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../feedback/sfx.dart';
 import '../game/rules.dart';
 import '../theme/palette.dart';
 import 'pixel.dart';
 import 'surfaces.dart';
 import 'ui.dart';
 
-Color roundColor(int roundNo) => isImitationRound(roundNo)
+Color roundColor(int roundNo, [int total = kRounds]) =>
+    isImitationRound(roundNo, total)
     ? EmuColors.gold
     : EmuColors.cardCycle[(roundNo - 1) % EmuColors.cardCycle.length];
 
@@ -20,21 +24,23 @@ class QuestionCard extends StatelessWidget {
   const QuestionCard({
     super.key,
     required this.roundNo,
+    this.totalRounds = kRounds,
     required this.question,
     this.footer,
   });
 
   final int roundNo;
+  final int totalRounds;
   final String question;
   final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
-    final imitation = isImitationRound(roundNo);
+    final imitation = isImitationRound(roundNo, totalRounds);
     return FolderCard(
-      color: roundColor(roundNo),
+      color: roundColor(roundNo, totalRounds),
       gold: imitation,
-      tabLabel: imitation ? 'TAKLİT TURU' : 'TUR $roundNo/$kRounds',
+      tabLabel: imitation ? 'TAKLİT TURU' : 'TUR $roundNo/$totalRounds',
       tabAlignment: imitation ? 0.9 : ((roundNo - 1) / 4).clamp(0.0, 1.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,6 +72,7 @@ class AnswerComposer extends StatefulWidget {
   const AnswerComposer({
     super.key,
     required this.roundNo,
+    this.totalRounds = kRounds,
     required this.question,
     required this.onSubmit,
     this.imitationTargetName,
@@ -74,9 +81,15 @@ class AnswerComposer extends StatefulWidget {
     this.status,
     this.header,
     this.submitLabel = 'Cevabı gönder',
+    this.timeLimit = 0,
+    this.onTimeout,
   });
 
+  /// Saniye; 0 ise süre sınırı yok. Süre dolunca yazılan metinle [onTimeout].
+  final int timeLimit;
+  final ValueChanged<String>? onTimeout;
   final int roundNo;
+  final int totalRounds;
   final String question;
   final String? imitationTargetName;
   final String? initial;
@@ -94,9 +107,31 @@ class _AnswerComposerState extends State<AnswerComposer> {
   late final TextEditingController _c = TextEditingController(
     text: widget.initial ?? '',
   );
+  Timer? _timer;
+  late int _left = widget.timeLimit;
+  bool _sent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.timeLimit > 0) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) return;
+        setState(() => _left--);
+        if (_left <= 0) {
+          t.cancel();
+          if (!_sent) {
+            _sent = true;
+            widget.onTimeout?.call(_c.text.trim());
+          }
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -105,17 +140,56 @@ class _AnswerComposerState extends State<AnswerComposer> {
   Widget build(BuildContext context) {
     final text = _c.text.trim();
     return EmuPage(
-      header: widget.header,
+      header: widget.timeLimit > 0
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?widget.header,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: (_left / widget.timeLimit).clamp(0.0, 1.0),
+                            minHeight: 6,
+                            color: _left <= 10
+                                ? EmuColors.coral
+                                : EmuColors.lavender,
+                            backgroundColor: EmuColors.paperDeep,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      CountdownText(secondsLeft: _left),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : widget.header,
       bottom: EmuButton(
         label: widget.submitLabel,
         glyph: PixelGlyph.envelope,
         busy: widget.busy,
-        onPressed: text.isEmpty ? null : () => widget.onSubmit(text),
+        onPressed: text.isEmpty
+            ? null
+            : () {
+                if (_sent) return;
+                Fx.play(Sfx.lock);
+                widget.onSubmit(text);
+              },
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          QuestionCard(roundNo: widget.roundNo, question: widget.question),
+          QuestionCard(
+            roundNo: widget.roundNo,
+            totalRounds: widget.totalRounds,
+            question: widget.question,
+          ),
           if (widget.imitationTargetName != null) ...[
             const SizedBox(height: 14),
             _SecretTarget(name: widget.imitationTargetName!),
@@ -204,6 +278,7 @@ class GuessBoard extends StatefulWidget {
   const GuessBoard({
     super.key,
     required this.roundNo,
+    this.totalRounds = kRounds,
     required this.question,
     required this.cards,
     required this.names,
@@ -214,6 +289,7 @@ class GuessBoard extends StatefulWidget {
   });
 
   final int roundNo;
+  final int totalRounds;
   final String question;
   final List<AnonCard> cards;
 
@@ -277,7 +353,7 @@ class _GuessBoardState extends State<GuessBoard>
   }
 
   void _assign(String cardId, String playerId) {
-    HapticFeedback.selectionClick();
+    Fx.play(Sfx.tap);
     setState(() {
       if (_guess[cardId] == playerId) {
         _guess.remove(cardId);
@@ -301,7 +377,7 @@ class _GuessBoardState extends State<GuessBoard>
   @override
   Widget build(BuildContext context) {
     final cards = widget.cards;
-    final imitation = isImitationRound(widget.roundNo);
+    final imitation = isImitationRound(widget.roundNo, widget.totalRounds);
     final done = _guess.length == min(cards.length, widget.names.length);
     final current = cards.isEmpty ? null : cards[_index];
 
@@ -314,7 +390,10 @@ class _GuessBoardState extends State<GuessBoard>
         glyph: PixelGlyph.lock,
         busy: widget.busy,
         onPressed: done || cards.isEmpty
-            ? () => widget.onLock(Map.of(_guess))
+            ? () {
+                Fx.play(Sfx.lock);
+                widget.onLock(Map.of(_guess));
+              }
             : null,
       ),
       child: Column(
@@ -385,7 +464,10 @@ class _GuessBoardState extends State<GuessBoard>
                                 text: current.text,
                                 color: imitation
                                     ? EmuColors.gold
-                                    : roundColor(widget.roundNo),
+                                    : roundColor(
+                                        widget.roundNo,
+                                        widget.totalRounds,
+                                      ),
                                 gold: imitation,
                                 number: _index + 1,
                                 total: cards.length,
@@ -673,13 +755,20 @@ class FlipRevealCard extends StatefulWidget {
     required this.card,
     required this.names,
     required this.roundNo,
+    this.totalRounds = kRounds,
     this.delay,
     this.revealAll,
+    this.funny = false,
+    this.onFunny,
   });
+
+  final bool funny;
+  final VoidCallback? onFunny;
 
   final RevealCard card;
   final Map<String, String> names;
   final int roundNo;
+  final int totalRounds;
 
   /// null ise kart dokununca döner (masada tek tek açmak için).
   final Duration? delay;
@@ -715,7 +804,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
 
   void _flip() {
     if (_c.isAnimating || _c.value == 1) return;
-    HapticFeedback.lightImpact();
+    Fx.play(Sfx.flip);
     _c.forward();
   }
 
@@ -755,9 +844,9 @@ class _FlipRevealCardState extends State<FlipRevealCard>
   }
 
   Widget _front() {
-    final imitation = isImitationRound(widget.roundNo);
+    final imitation = isImitationRound(widget.roundNo, widget.totalRounds);
     return FolderCard(
-      color: roundColor(widget.roundNo),
+      color: roundColor(widget.roundNo, widget.totalRounds),
       gold: imitation,
       tabLabel: 'Kimin?',
       child: Column(
@@ -841,6 +930,37 @@ class _FlipRevealCardState extends State<FlipRevealCard>
           ),
           if (fooled.isNotEmpty)
             _kv(imitation, 'Yanılanlar', fooled.join(' · ')),
+          if (widget.onFunny != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: widget.onFunny,
+                style: TextButton.styleFrom(
+                  backgroundColor: widget.funny
+                      ? EmuColors.gold
+                      : Colors.white.withValues(alpha: 0.12),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: Icon(
+                  widget.funny ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: widget.funny || imitation
+                      ? EmuColors.ink
+                      : Colors.white,
+                ),
+                label: Text(
+                  widget.funny ? 'En komik! +1' : 'En komik bu',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: widget.funny || imitation
+                        ? EmuColors.ink
+                        : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -881,10 +1001,14 @@ class RevealList extends StatefulWidget {
     required this.result,
     required this.names,
     required this.question,
+    this.onFunny,
   });
   final RoundResult result;
   final Map<String, String> names;
   final String question;
+
+  /// Verilirse kartların arkasında "En komik bu" düğmesi çıkar.
+  final ValueChanged<String>? onFunny;
 
   @override
   State<RevealList> createState() => _RevealListState();
@@ -908,7 +1032,7 @@ class _RevealListState extends State<RevealList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          isImitationRound(result.roundNo)
+          result.isImitation
               ? 'Taklit turu sonuçları'
               : 'Tur ${result.roundNo} sonuçları',
           style: EmuText.title,
@@ -939,7 +1063,12 @@ class _RevealListState extends State<RevealList> {
               card: result.cards[i],
               names: names,
               roundNo: result.roundNo,
+              totalRounds: result.isImitation ? result.roundNo : 99,
               revealAll: _all,
+              funny: result.funnyCardId == result.cards[i].cardId,
+              onFunny: widget.onFunny == null || result.skipped
+                  ? null
+                  : () => widget.onFunny!(result.cards[i].cardId),
             ),
           ),
         if (result.cards.length > 1)

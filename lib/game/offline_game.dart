@@ -29,11 +29,66 @@ class OfflinePlayer {
 
 /// Yerel maç durumu. Her eylemden sonra diske yazılır; uygulama kapansa bile
 /// kaldığı aşamadan sürer. Gizli ekranlar diske "devir ekranı" olarak döner.
+/// Maç ayarları.
+class MatchSettings {
+  const MatchSettings({
+    this.rounds = kRounds,
+    this.categories = const {},
+    this.customQuestions = const [],
+    this.writeSeconds = 0,
+    this.funnyVote = true,
+  });
+
+  final int rounds;
+
+  /// Boşsa tüm kategoriler.
+  final Set<QCat> categories;
+  final List<String> customQuestions;
+
+  /// 0 = süre sınırı yok.
+  final int writeSeconds;
+  final bool funnyVote;
+
+  Map<String, dynamic> toJson() => {
+    'rounds': rounds,
+    'categories': categories.map((c) => c.code).toList(),
+    'custom': customQuestions,
+    'writeSeconds': writeSeconds,
+    'funnyVote': funnyVote,
+  };
+
+  factory MatchSettings.fromJson(Map<String, dynamic>? j) => j == null
+      ? const MatchSettings()
+      : MatchSettings(
+          rounds: j['rounds'] as int? ?? kRounds,
+          categories: {
+            for (final c in (j['categories'] as List? ?? const []))
+              QCat.fromCode(c as String),
+          },
+          customQuestions: (j['custom'] as List? ?? const []).cast<String>(),
+          writeSeconds: j['writeSeconds'] as int? ?? 0,
+          funnyVote: j['funnyVote'] as bool? ?? true,
+        );
+
+  /// Seçili kategorilere ve kendi sorulara göre soru havuzu.
+  /// Dönen kayıt: (kimlik, metin). Kendi sorularının kimliği negatiftir.
+  List<(int, String)> pool() => [
+    for (var i = 0; i < kQuestionBank.length; i++)
+      if (categories.isEmpty || categories.contains(kQuestionBank[i].cat))
+        (i, kQuestionBank[i].text),
+    for (var i = 0; i < customQuestions.length; i++)
+      if (customQuestions[i].trim().isNotEmpty)
+        (-1 - i, customQuestions[i].trim()),
+  ];
+}
+
 class OfflineMatch extends ChangeNotifier {
   OfflineMatch._({
     required this.players,
     required this.questionIds,
+    required this.questionTexts,
     required this.targets,
+    required this.settings,
     required this._rng,
   });
 
@@ -41,6 +96,8 @@ class OfflineMatch extends ChangeNotifier {
 
   final List<OfflinePlayer> players;
   final List<int> questionIds;
+  final List<String> questionTexts;
+  final MatchSettings settings;
   final Map<String, String> targets; // Taklit turu: oyuncu -> taklit edeceği
   final Random _rng;
 
@@ -59,8 +116,14 @@ class OfflineMatch extends ChangeNotifier {
     List<String> names, {
     Random? rng,
     SharedPreferences? prefs,
+    MatchSettings settings = const MatchSettings(),
   }) {
     final r = rng ?? Random.secure();
+    final pool = settings.pool()..shuffle(r);
+    if (pool.length < settings.rounds) {
+      throw ArgumentError('Seçili kategorilerde yeterli soru yok');
+    }
+    final picked = pool.take(settings.rounds).toList();
     if (names.length < kMinPlayers || names.length > kMaxPlayers) {
       throw ArgumentError('3-6 oyuncu gerekir');
     }
@@ -70,7 +133,9 @@ class OfflineMatch extends ChangeNotifier {
     ];
     final m = OfflineMatch._(
       players: players,
-      questionIds: pickQuestions(kQuestions.length, kRounds, r),
+      questionIds: [for (final q in picked) q.$1],
+      questionTexts: [for (final q in picked) q.$2],
+      settings: settings,
       targets: assignImitationTargets(players.map((p) => p.id).toList(), r),
       rng: r,
     ).._prefs = prefs;
@@ -80,8 +145,10 @@ class OfflineMatch extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------ okuma
-  String get question => kQuestions[questionIds[roundNo - 1]];
-  bool get isImitation => isImitationRound(roundNo);
+  String get question => questionTexts[roundNo - 1];
+  int get totalRounds => settings.rounds;
+  bool get isImitation => isImitationRound(roundNo, totalRounds);
+  String questionOf(RoundResult r) => questionTexts[r.roundNo - 1];
   OfflinePlayer get currentPlayer => players[order[turn]];
   Map<String, String> get names => {for (final p in players) p.id: p.name};
   Map<String, int> get totals =>
@@ -137,15 +204,18 @@ class OfflineMatch extends ChangeNotifier {
     }
   }
 
-  void submitAnswer(String text) {
+  /// [timedOut]: süre doldu; boş cevap desteye eklenmez.
+  void submitAnswer(String text, {bool timedOut = false}) {
     if (stage != OfflineStage.write) return;
     final t = text.trim();
-    if (t.isEmpty || t.length > kMaxAnswerLength) {
+    if ((t.isEmpty && !timedOut) || t.length > kMaxAnswerLength) {
       throw ArgumentError('Cevap 1-$kMaxAnswerLength karakter olmalı');
     }
     final id = currentPlayer.id;
-    answers[id] = t;
-    cardIds[id] = randomId(_rng);
+    if (t.isNotEmpty) {
+      answers[id] = t;
+      cardIds[id] = randomId(_rng);
+    }
     if (turn + 1 < players.length) {
       turn++;
       stage = OfflineStage.handoffWrite;
@@ -189,9 +259,17 @@ class OfflineMatch extends ChangeNotifier {
     _changed();
   }
 
+  /// Masanın seçtiği en komik cevap (aynı karta tekrar dokununca kaldırılır).
+  void setFunny(String? cardId) {
+    if (stage != OfflineStage.reveal || !settings.funnyVote) return;
+    final r = results.removeLast();
+    results.add(r.withFunny(r.funnyCardId == cardId ? null : cardId));
+    _changed();
+  }
+
   void nextRound() {
     if (stage != OfflineStage.reveal) return;
-    if (roundNo >= kRounds) {
+    if (roundNo >= totalRounds) {
       stage = OfflineStage.finished;
     } else {
       roundNo++;
@@ -218,6 +296,8 @@ class OfflineMatch extends ChangeNotifier {
   Map<String, dynamic> toJson() => {
     'players': players.map((p) => p.toJson()).toList(),
     'questionIds': questionIds,
+    'questionTexts': questionTexts,
+    'settings': settings.toJson(),
     'targets': targets,
     'roundNo': roundNo,
     // gizli aşamalar devir ekranı olarak saklanır
@@ -248,6 +328,12 @@ class OfflineMatch extends ChangeNotifier {
           )
           .toList(),
       questionIds: (j['questionIds'] as List).cast<int>(),
+      questionTexts:
+          (j['questionTexts'] as List?)?.cast<String>() ??
+          [for (final i in (j['questionIds'] as List)) kQuestions[i as int]],
+      settings: MatchSettings.fromJson(
+        (j['settings'] as Map?)?.cast<String, dynamic>(),
+      ),
       targets: Map<String, String>.from(j['targets'] as Map),
       rng: rng ?? Random.secure(),
     ).._prefs = prefs;

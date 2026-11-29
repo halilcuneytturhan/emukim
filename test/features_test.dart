@@ -1,0 +1,169 @@
+import 'dart:math';
+
+import 'package:emukim/game/history.dart';
+import 'package:emukim/game/offline_game.dart';
+import 'package:emukim/game/questions.dart';
+import 'package:emukim/game/rules.dart';
+import 'package:emukim/main.dart';
+import 'package:emukim/screens/offline_screens.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('deste: 150+ benzersiz kart, her kategoride en az 10', () {
+    expect(kQuestionBank.length, greaterThanOrEqualTo(150));
+    expect(kQuestions.toSet().length, kQuestions.length);
+    for (final c in QCat.values) {
+      expect(
+        kQuestionBank.where((q) => q.cat == c).length,
+        greaterThanOrEqualTo(10),
+        reason: c.label,
+      );
+    }
+  });
+
+  test('3 turluk maç: son tur Taklit, sorular seçili kategoriden', () {
+    final m = OfflineMatch.create(
+      ['A', 'B', 'C'],
+      rng: Random(1),
+      settings: const MatchSettings(rounds: 3, categories: {QCat.gece}),
+    );
+    final gece = {
+      for (final q in kQuestionBank)
+        if (q.cat == QCat.gece) q.text,
+    };
+    expect(m.questionTexts.length, 3);
+    expect(m.questionTexts.every(gece.contains), isTrue);
+    expect(isImitationRound(3, m.totalRounds), isTrue);
+    expect(isImitationRound(3), isFalse, reason: 'varsayılan 5 tur');
+  });
+
+  test('kendi kartlarımız desteye karışır', () {
+    final m = OfflineMatch.create(
+      ['A', 'B', 'C'],
+      rng: Random(2),
+      settings: const MatchSettings(
+        rounds: 3,
+        categories: {QCat.okul},
+        customQuestions: [
+          'X1 ne yazarsın?',
+          'X2 ne yazarsın?',
+          'X3 ne yazarsın?',
+        ],
+      ),
+    );
+    final pool = m.settings.pool();
+    expect(pool.where((p) => p.$1 < 0).length, 3);
+    expect(
+      () => OfflineMatch.create(
+        ['A', 'B', 'C'],
+        settings: const MatchSettings(
+          rounds: 7,
+          categories: {QCat.gece},
+          customQuestions: [],
+        ),
+      ),
+      returnsNormally,
+      reason: 'gece paketi 7 tura yeter',
+    );
+  });
+
+  test('süre dolunca boş cevap desteye eklenmez', () {
+    final m = OfflineMatch.create(['A', 'B', 'C'], rng: Random(3));
+    m.startRound();
+    m.ready();
+    m.submitAnswer('', timedOut: true);
+    expect(m.answers, isEmpty);
+    expect(m.stage, OfflineStage.handoffWrite);
+    expect(
+      () {
+        m.ready();
+        m.submitAnswer('');
+      },
+      throwsArgumentError,
+      reason: 'süre dolmadan boş cevap olmaz',
+    );
+  });
+
+  test(
+    'en komik oyu: +1, değiştirince geri alınır, ikinci dokunuş kaldırır',
+    () {
+      final m = OfflineMatch.create(['A', 'B', 'C'], rng: Random(4));
+      m.startRound();
+      for (var i = 0; i < 3; i++) {
+        m.ready();
+        m.submitAnswer('c$i');
+      }
+      for (var i = 0; i < 3; i++) {
+        m.ready();
+        m.submitGuess({});
+      }
+      final r = m.lastResult!;
+      final c0 = r.cards[0], c1 = r.cards[1];
+      m.setFunny(c0.cardId);
+      expect(m.totals[c0.authorId], 1);
+      m.setFunny(c1.cardId);
+      expect(m.totals[c0.authorId], 0);
+      expect(m.totals[c1.authorId], 1);
+      m.setFunny(c1.cardId);
+      expect(m.totals.values.every((v) => v == 0), isTrue);
+    },
+  );
+
+  test('ödüller ve yerel istatistik', () async {
+    final rounds = [
+      scoreRound(
+        roundNo: 1,
+        questionId: 0,
+        players: ['a', 'b', 'c'],
+        answers: {'a': 'A', 'b': 'B', 'c': 'C'},
+        cardIds: {'a': 'ka', 'b': 'kb', 'c': 'kc'},
+        guesses: {
+          'a': {'kb': 'b', 'kc': 'c'},
+          'b': {'ka': 'c', 'kc': 'a'},
+          'c': {'ka': 'b', 'kb': 'a'},
+        },
+      ).withFunny('kc'),
+    ];
+    final awards = {
+      for (final a in computeAwards(['a', 'b', 'c'], rounds)) a.title: a,
+    };
+    expect(awards['Dedektif']!.winners, ['a']);
+    expect(awards['Herkesi kandıran']!.winners, ['a']);
+    expect(awards['Komedyen']!.winners, ['c']);
+
+    final h = MatchHistory(0, {});
+    h.addMatch({'a': 'Ece', 'b': 'Mert', 'c': 'Can'}, rounds);
+    final ece = h.stats.firstWhere(
+      (s) => s.guesser == 'ece' && s.author == 'mert',
+    );
+    expect((ece.correct, ece.total), (1, 1));
+    final prefs = await SharedPreferences.getInstance();
+    await h.save(prefs);
+    expect((await MatchHistory.load(prefs)).matches, 1);
+  });
+
+  testWidgets('büyük yazı boyutu (1.3x) ve küçük ekranda taşma yok', (t) async {
+    t.view.physicalSize = const Size(320, 568) * 3;
+    t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue =
+        1.6; // uygulama 1.3'te sınırlar
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpWidget(const EmuKimApp());
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await t.tap(find.byTooltip('Deste'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await t.tap(find.byTooltip('Kurallar'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const MaterialApp(home: OfflineSetupScreen()));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+}
