@@ -36,9 +36,11 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
    - `supabase/migrations/20261129000002_emukim_questions.sql` (ilk 46 kart)
    - `supabase/migrations/20261129000003_emukim_v2.sql` (kategoriler, 3/5/7 tur, en komik oylaması, oyuncu çıkarma, tekrar oyna)
    - `supabase/migrations/20261129000004_emukim_questions_v2.sql` (150 kart + kategoriler)
+   - `supabase/migrations/20261129000005_emukim_v3.sql` (online kendi kartlar, sunucu zamanlayıcısı, eski oda temizliği, verilerimi sil, özel Realtime kanalı)
 3. **Anonim girişi aç**: Dashboard → Authentication → Sign In / Providers → *Allow anonymous sign-ins* açık.
-4. **Realtime**: migration `rooms` ve `room_players` tablolarını `supabase_realtime` yayınına ekler. Database → Publications'ta göründüğünü kontrol et.
-5. Flutter'a yalnızca **herkese açık** iki değeri ver: `SUPABASE_URL` (Project Settings → API → Project URL) ve `SUPABASE_ANON_KEY` (anon / publishable key). `service_role` / secret anahtarı **asla** uygulamaya koyma.
+4. **Realtime**: migration `rooms` ve `room_players` tablolarını `supabase_realtime` yayınına ekler. Database → Publications'ta göründüğünü kontrol et. Uygulama oda kanalına **özel (private)** katılır; Realtime → Settings'te "Allow public access" kapatılabilir, yetkiyi 0005'teki `realtime.messages` politikaları verir.
+5. **Zamanlayıcı (önerilir)**: Integrations → Cron (pg_cron) eklentisini aç, sonra 0005'i yeniden çalıştır. Böylece odada açık uygulama kalmasa bile süreler sunucuda ilerler ve 24 saatlik odalar silinir. pg_cron yoksa oyuncuların uygulamaları süreleri ilerletmeye devam eder.
+6. Flutter'a yalnızca **herkese açık** iki değeri ver: `SUPABASE_URL` (Project Settings → API → Project URL) ve `SUPABASE_ANON_KEY` (anon / publishable key). `service_role` / secret anahtarı **asla** uygulamaya koyma.
 
 ## Özellikler
 
@@ -47,7 +49,10 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 - 3 / 5 / 7 tur (son tur her zaman Taklit), isteğe bağlı 60 sn yazma süresi
 - "En komik" oylaması (+1), maç sonu rozetleri, konfeti, ses ve titreşim (kapatılabilir)
 - Yerel istatistik: kim kimi ne kadar doğru biliyor
-- Online: emoji tepkileri (Realtime broadcast), oda sahibinin oyuncu çıkarması, aynı odada tekrar oyna
+- Online: emoji tepkileri (yalnızca oda üyelerine açık özel kanal), oyuncu çıkarma, aynı odada tekrar oyna, odaya özel kendi kartlar
+- Davet bağlantısı: `emukim://katil/123456` (uygulama yüklüyse katılma ekranını kod dolu açar)
+- Gizlilik ve veriler ekranı: telefondaki verileri silme, online verileri ve anonim hesabı silme (`PRIVACY.md` taslağı)
+- Android şekilli simge (adaptive icon) ve açılış ekranı
 
 ## Mimari
 

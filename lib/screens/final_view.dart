@@ -45,7 +45,7 @@ class _FinalViewState extends State<FinalView> {
   Map<String, String> get names => widget.names;
   VoidCallback get onExit => widget.onExit;
   String questionOf(RoundResult r) =>
-      widget.questionOf?.call(r) ?? questionOf(r);
+      widget.questionOf?.call(r) ?? r.question ?? questionText(r.questionId);
 
   @override
   void initState() {
@@ -76,7 +76,7 @@ class _FinalViewState extends State<FinalView> {
       const TabLabel('Maçın rozetleri'),
       const SizedBox(height: 10),
       SizedBox(
-        height: 170,
+        height: 200,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
@@ -118,6 +118,7 @@ class _FinalViewState extends State<FinalView> {
                     Text(
                       a.description,
                       maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.white.withValues(alpha: 0.75),

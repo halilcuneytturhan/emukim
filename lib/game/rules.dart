@@ -93,7 +93,11 @@ class RoundResult {
     required this.skipped,
     this.isImitation = false,
     this.funnyCardId,
+    this.question,
   });
+
+  /// Sunucudan gelen soru metni (online kendi kartlarda kimlik yoktur).
+  final String? question;
 
   final int roundNo;
   final bool isImitation;
@@ -117,7 +121,7 @@ class RoundResult {
 
   factory RoundResult.fromJson(Map<String, dynamic> j) => RoundResult(
     roundNo: j['round_no'] as int,
-    questionId: j['question_id'] as int,
+    questionId: j['question_id'] as int? ?? -1,
     cards: ((j['cards'] as List?) ?? const [])
         .map((e) => RevealCard.fromJson((e as Map).cast<String, dynamic>()))
         .toList(),
@@ -127,6 +131,7 @@ class RoundResult {
     skipped: j['skipped'] as bool? ?? false,
     isImitation: j['is_imitation'] as bool? ?? false,
     funnyCardId: j['funny_card_id'] as String?,
+    question: j['question'] as String?,
   );
 
   /// En komik kart seçimini değiştirir; eski seçimin puanını geri alır.
@@ -144,6 +149,7 @@ class RoundResult {
       skipped: skipped,
       isImitation: isImitation,
       funnyCardId: neu?.cardId,
+      question: question,
     );
   }
 }

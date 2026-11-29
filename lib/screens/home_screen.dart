@@ -11,7 +11,9 @@ import '../widgets/pixel.dart';
 import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 import 'offline_screens.dart';
+import '../online/invite_links.dart';
 import 'online_screens.dart';
+import 'privacy_screen.dart';
 import 'stats_screen.dart';
 
 /// Ana kabuk: Oyna / Kurallar / Deste sekmeleri + yüzen hap menü.
@@ -29,6 +31,24 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _checkSaved();
+    InviteLinks.pendingCode.addListener(_onInvite);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onInvite());
+  }
+
+  @override
+  void dispose() {
+    InviteLinks.pendingCode.removeListener(_onInvite);
+    super.dispose();
+  }
+
+  /// Davet bağlantısıyla açıldıysa katılma ekranına kod dolu olarak git.
+  void _onInvite() {
+    final code = InviteLinks.pendingCode.value;
+    if (code == null || !mounted) return;
+    InviteLinks.pendingCode.value = null;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => OnlineEntryScreen(initialCode: code)),
+    );
   }
 
   Future<void> _checkSaved() async {
@@ -356,6 +376,21 @@ class _PlayTab extends StatelessWidget {
                           color: Colors.white,
                         ),
                       ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+                  ),
+                  child: const Text(
+                    'Gizlilik ve veriler',
+                    style: TextStyle(
+                      color: EmuColors.inkSoft,
+                      decoration: TextDecoration.underline,
                     ),
                   ),
                 ),

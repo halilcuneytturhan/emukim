@@ -56,6 +56,8 @@ class OnlineState {
       categories = ((j['room']['categories'] as List?) ?? const [])
           .cast<String>(),
       myFunnyVote = j['my_funny_vote'] as String?,
+      customQuestions = ((j['room']['custom_questions'] as List?) ?? const [])
+          .cast<String>(),
       answersCount = j['room']['answers_count'] as int,
       guessesCount = j['room']['guesses_count'] as int,
       playerCount = j['room']['player_count'] as int,
@@ -89,6 +91,7 @@ class OnlineState {
   final String? question, myAnswer, myTarget, myFunnyVote;
   final int roundCount;
   final List<String> categories;
+  final List<String> customQuestions;
   final bool isImitation, guessLocked;
   final List<OnlinePlayer> players;
   final List<MapEntry<String, String>>? cards;
@@ -185,7 +188,11 @@ class OnlineService extends ChangeNotifier {
   Future<void> _subscribe(String roomId) async {
     await _channel?.unsubscribe();
     _channel = client
-        .channel('room:$roomId')
+        .channel(
+          'room:$roomId',
+          // özel kanal: yalnızca oda üyeleri dinler/gönderir (RLS, migration 0005)
+          opts: const RealtimeChannelConfig(private: true),
+        )
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
@@ -293,6 +300,15 @@ class OnlineService extends ChangeNotifier {
       _act('vote_funny', {'p_round': state!.roundNo, 'p_card': cardId});
   Future<void> kick(String userId) => _act('kick_player', {'p_user': userId});
   Future<void> rematch() => _act('rematch', {});
+  Future<void> setCustom(List<String> list) =>
+      _act('set_room_custom', {'p_list': list});
+
+  /// Sunucudaki tüm izlerimi siler ve anonim oturumu kapatır.
+  Future<void> deleteMyData() async {
+    close();
+    await _rpc<dynamic>('delete_my_data');
+    await client.auth.signOut();
+  }
 
   static const _reactionEmojis = ['😂', '😱', '🫣', '🔥', '👏', '🤔'];
   static List<String> get reactionEmojis => _reactionEmojis;

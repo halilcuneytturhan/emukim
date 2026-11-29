@@ -5,7 +5,11 @@ import 'package:emukim/game/offline_game.dart';
 import 'package:emukim/game/questions.dart';
 import 'package:emukim/game/rules.dart';
 import 'package:emukim/main.dart';
+import 'package:emukim/feedback/sfx.dart';
+import 'package:emukim/online/invite_links.dart';
+import 'package:emukim/screens/final_view.dart';
 import 'package:emukim/screens/offline_screens.dart';
+import 'package:emukim/screens/privacy_screen.dart';
 import 'package:emukim/screens/splash_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -182,4 +186,76 @@ void main() {
       expect(find.byType(SplashScreen), findsNothing);
     },
   );
+
+  test('davet bağlantısından oda kodu', () {
+    expect(InviteLinks.codeFrom(Uri.parse('emukim://katil/123456')), '123456');
+    expect(
+      InviteLinks.codeFrom(Uri.parse('emukim://katil?kod=654321')),
+      '654321',
+    );
+    expect(InviteLinks.codeFrom(Uri.parse('emukim://katil/12345')), isNull);
+    expect(InviteLinks.codeFrom(Uri.parse('https://katil/123456')), isNull);
+    expect(InviteLinks.linkFor('000123'), 'emukim://katil/000123');
+  });
+
+  testWidgets(
+    'online maç sonu: soru metni sunucudan gelir (kendi kart dahil)',
+    (t) async {
+      Fx.soundOn.value = false;
+      final r = RoundResult.fromJson({
+        'round_no': 1,
+        'question_id': null,
+        'question': 'Bizim özel kartımız: ne yazarsın?',
+        'is_imitation': false,
+        'skipped': false,
+        'cards': [
+          {
+            'card_id': 'k1',
+            'text': 'kesin Can',
+            'author_id': 'a',
+            'guesses': {'b': 'c'},
+          },
+          {
+            'card_id': 'k2',
+            'text': 'Ece yazmıştır',
+            'author_id': 'b',
+            'guesses': {'a': 'b'},
+          },
+        ],
+        'points': {'a': 1},
+      });
+      t.view.physicalSize = const Size(390, 844) * 3;
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: FinalView(
+            results: [r],
+            names: const {'a': 'Ece', 'b': 'Mert', 'c': 'Can'},
+            onExit: () {},
+          ),
+        ),
+      );
+      await t.pump(const Duration(seconds: 5));
+      expect(t.takeException(), isNull);
+      expect(find.text('Bizim özel kartımız: ne yazarsın?'), findsOneWidget);
+    },
+  );
+
+  testWidgets('gizlilik: telefondaki veriler silinir', (t) async {
+    SharedPreferences.setMockInitialValues({
+      'emukim.history.v1': '{}',
+      'emukim.custom.v1': <String>['x'],
+      'baska.uygulama': 'kalsın',
+    });
+    await t.pumpWidget(const MaterialApp(home: PrivacyScreen()));
+    await t.tap(find.text('Bu telefondaki verileri sil'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Sil'));
+    await t.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('emukim.history.v1'), isNull);
+    expect(prefs.getStringList('emukim.custom.v1'), isNull);
+    expect(prefs.getString('baska.uygulama'), 'kalsın');
+  });
 }

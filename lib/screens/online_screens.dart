@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../game/custom_questions.dart';
 import '../game/questions.dart';
 import '../game/rules.dart';
+import '../online/invite_links.dart';
 import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
@@ -18,7 +20,10 @@ import 'final_view.dart';
 const _nickKey = 'emukim.nickname';
 
 class OnlineEntryScreen extends StatefulWidget {
-  const OnlineEntryScreen({super.key});
+  const OnlineEntryScreen({super.key, this.initialCode});
+
+  /// Davet bağlantısından gelen oda kodu.
+  final String? initialCode;
   @override
   State<OnlineEntryScreen> createState() => _OnlineEntryScreenState();
 }
@@ -40,6 +45,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
     _nick.text = prefs.getString(_nickKey) ?? '';
+    if (widget.initialCode != null) _code.text = widget.initialCode!;
     if (!OnlineConfig.isConfigured) {
       setState(() {});
       return;
@@ -357,7 +363,8 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
       ShareParams(
         text:
             'EmuKim\'de bana katıl! "Bunu kim yazdı?"\n'
-            'Uygulamada Online oyna > Kodla katıl: ${s.code}',
+            'Bağlantı: ${InviteLinks.linkFor(s.code)}\n'
+            'Ya da uygulamada Online oyna > Kodla katıl: ${s.code}',
         subject: 'EmuKim oda kodu',
       ),
     );
@@ -750,8 +757,41 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
               ),
           ],
         ),
+        const SizedBox(height: 4),
+        if (s.isHost)
+          TextButton.icon(
+            onPressed: () => _editCustom(s),
+            icon: const Icon(Icons.edit_note_rounded, color: EmuColors.label),
+            label: Text(
+              'Kendi kartlarımız (${s.customQuestions.length})',
+              style: const TextStyle(
+                color: EmuColors.label,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          )
+        else if (s.customQuestions.isNotEmpty)
+          Text(
+            'Desteye ${s.customQuestions.length} kendi kart eklendi.',
+            style: const TextStyle(color: EmuColors.inkSoft),
+          ),
       ],
     );
+  }
+
+  Future<void> _editCustom(OnlineState s) async {
+    final local = await CustomQuestions.load();
+    if (!mounted) return;
+    final result = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: EmuColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _CustomEditor(initial: s.customQuestions, local: local),
+    );
+    if (result != null) await _do(() => svc.setCustom(result));
   }
 
   Widget _lobby(OnlineState s) {
@@ -968,6 +1008,106 @@ class ReactionBar extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Online odanın kendi kartlarını düzenleme sayfası.
+class _CustomEditor extends StatefulWidget {
+  const _CustomEditor({required this.initial, required this.local});
+  final List<String> initial;
+  final List<String> local;
+  @override
+  State<_CustomEditor> createState() => _CustomEditorState();
+}
+
+class _CustomEditorState extends State<_CustomEditor> {
+  late final List<String> _list = [...widget.initial];
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _add(String t) {
+    t = t.trim();
+    if (t.length < 5 || _list.contains(t) || _list.length >= 30) return;
+    setState(() => _list.add(t));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = widget.local.where((q) => !_list.contains(q)).toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+            children: [
+              const TabLabel('Bu odanın kendi kartları'),
+              const SizedBox(height: 6),
+              const Text(
+                'En çok 30 kart, her biri 5-160 karakter. Seçili kategorilerle birlikte desteye karışır.',
+                style: TextStyle(color: EmuColors.inkSoft, height: 1.3),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _input,
+                maxLength: 160,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Yeni durum kartı…',
+                  suffixIcon: IconButton(
+                    tooltip: 'Ekle',
+                    icon: const Icon(Icons.add_circle_rounded),
+                    onPressed: _input.text.trim().length < 5
+                        ? null
+                        : () {
+                            _add(_input.text);
+                            _input.clear();
+                          },
+                  ),
+                ),
+              ),
+              if (missing.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    for (final q in missing) {
+                      _add(q);
+                    }
+                  }),
+                  icon: const Icon(Icons.download_rounded),
+                  label: Text('Telefondaki ${missing.length} kartı ekle'),
+                ),
+              for (var i = 0; i < _list.length; i++)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_list[i]),
+                  trailing: IconButton(
+                    tooltip: 'Kartı çıkar',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => setState(() => _list.removeAt(i)),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              EmuButton(
+                label: 'Kaydet',
+                onPressed: () => Navigator.of(context).pop(_list),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
