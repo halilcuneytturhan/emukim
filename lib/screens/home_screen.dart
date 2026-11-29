@@ -77,30 +77,27 @@ class _HomeScreenState extends State<HomeScreen> {
               child: IndexedStack(index: _tab, children: pages),
             ),
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: 12 + MediaQuery.paddingOf(context).bottom,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: PillNav(
-                      index: _tab,
-                      labels: const ['Oyna', 'Kurallar', 'Deste'],
-                      onChanged: (i) => setState(() => _tab = i),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  RoundAction(
-                    tooltip: 'Online oyna',
-                    onTap: _openOnline,
-                    child: const PixelIcon(
-                      PixelGlyph.chat,
-                      size: 30,
-                      ink: Colors.white,
-                      fill: Color(0x66FFFFFF),
-                    ),
-                  ),
-                ],
+              left: 0,
+              right: 0,
+              bottom: 14 + MediaQuery.paddingOf(context).bottom,
+              child: Center(
+                child: FloatingNavBar(
+                  index: _tab,
+                  items: const [
+                    NavItem(Icons.home_rounded, 'Oyna'),
+                    NavItem(Icons.people_alt_outlined, 'Online'),
+                    NavItem(Icons.style_outlined, 'Deste'),
+                    NavItem(Icons.help_outline_rounded, 'Kurallar'),
+                  ],
+                  onTap: (i) {
+                    if (i == 1) {
+                      _openOnline();
+                    } else {
+                      setState(() => _tab = i == 2 ? 2 : (i == 3 ? 1 : 0));
+                    }
+                  },
+                  selected: _tab == 0 ? 0 : (_tab == 1 ? 3 : 2),
+                ),
               ),
             ),
           ],
@@ -110,127 +107,73 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Yüzen lavanta hap menü.
-class PillNav extends StatelessWidget {
-  const PillNav({
+class NavItem {
+  const NavItem(this.icon, this.label);
+  final IconData icon;
+  final String label;
+}
+
+/// Beyaz, yüzen, yalnızca ikonlu alt menü. Seçili öğe açık gri hapla vurgulanır.
+class FloatingNavBar extends StatelessWidget {
+  const FloatingNavBar({
     super.key,
-    required this.index,
-    required this.labels,
-    required this.onChanged,
+    required this.items,
+    required this.selected,
+    required this.onTap,
+    this.index = 0,
   });
+  final List<NavItem> items;
+  final int selected;
   final int index;
-  final List<String> labels;
-  final ValueChanged<int> onChanged;
+  final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 64,
-      padding: const EdgeInsets.all(5),
+      height: 70,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFB7A3F8), Color(0xFF9E86F2)],
-        ),
-        borderRadius: BorderRadius.circular(34),
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(36),
         boxShadow: [
           BoxShadow(
-            color: EmuColors.purple.withValues(alpha: 0.35),
-            blurRadius: 26,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 30,
+            offset: const Offset(0, 8),
           ),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 4),
         ],
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Semantics(
-                selected: i == index,
-                button: true,
+          for (var i = 0; i < items.length; i++)
+            Semantics(
+              button: true,
+              selected: i == selected,
+              label: items[i].label,
+              child: Tooltip(
+                message: items[i].label,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(i),
+                  onTap: () => onTap(i),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOut,
-                    alignment: Alignment.center,
+                    width: 74,
+                    height: 56,
                     decoration: BoxDecoration(
-                      color: i == index
-                          ? Colors.white.withValues(alpha: 0.22)
+                      color: i == selected
+                          ? const Color(0xFFEDEDEF)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(30),
-                      border: i == index
-                          ? Border.all(
-                              color: Colors.white.withValues(alpha: 0.45),
-                            )
-                          : null,
+                      borderRadius: BorderRadius.circular(28),
                     ),
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: Colors.white.withValues(
-                          alpha: i == index ? 1 : 0.8,
-                        ),
-                        fontSize: 16,
-                        fontWeight: i == index
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                      ),
-                    ),
+                    child: Icon(items[i].icon, size: 30, color: EmuColors.ink),
                   ),
                 ),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class RoundAction extends StatelessWidget {
-  const RoundAction({
-    super.key,
-    required this.child,
-    required this.onTap,
-    required this.tooltip,
-  });
-  final Widget child;
-  final VoidCallback onTap;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Ink(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [Color(0xFFB7A3F8), Color(0xFF9478F0)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: EmuColors.purple.withValues(alpha: 0.35),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Center(child: child),
-          ),
-        ),
       ),
     );
   }
@@ -288,7 +231,7 @@ class _PlayTab extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 40,
                             height: 1.02,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: -1.2,
                           ),
                         ),
@@ -402,7 +345,7 @@ class _RulesTab extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               title,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
             Text(body, style: const TextStyle(height: 1.35, fontSize: 15)),

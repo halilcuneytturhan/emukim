@@ -241,18 +241,19 @@ class FolderCard extends StatelessWidget {
             // kendi renginde yumuşak parlama (gövdenin arkasında)
             if (elevation > 0)
               Positioned(
-                left: 18,
-                right: 18,
-                top: topInset + 24,
-                bottom: 8,
+                left: 26,
+                right: 26,
+                top: topInset + 30,
+                bottom: 22,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(radius),
                     boxShadow: [
                       BoxShadow(
-                        color: glow.withValues(alpha: 0.30 * elevation),
-                        blurRadius: 40 * elevation,
-                        offset: Offset(0, 12 * elevation),
+                        color: glow.withValues(alpha: 0.45 * elevation),
+                        blurRadius: 46 * elevation,
+                        spreadRadius: 6,
+                        offset: Offset(0, 10 * elevation),
                       ),
                     ],
                   ),

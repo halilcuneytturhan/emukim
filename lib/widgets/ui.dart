@@ -48,9 +48,10 @@ class EmuButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(32),
               boxShadow: [
                 BoxShadow(
-                  color: color.withValues(alpha: enabled ? 0.38 : 0.0),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
+                  color: color.withValues(alpha: enabled ? 0.35 : 0.0),
+                  blurRadius: 26,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
@@ -110,7 +111,7 @@ class TabLabel extends StatelessWidget {
     style: TextStyle(
       color: color,
       fontSize: 13,
-      fontWeight: FontWeight.w900,
+      fontWeight: FontWeight.w800,
       letterSpacing: 0.2,
     ),
   );
@@ -274,7 +275,7 @@ class HandoffView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 30,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       height: 1.1,
                     ),
                   ),

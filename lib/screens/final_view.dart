@@ -83,7 +83,7 @@ class FinalView extends StatelessWidget {
                     '“${fool.card.text}”',
                     style: const TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       height: 1.25,
                     ),
                   ),
@@ -302,7 +302,7 @@ class ShareCardImage extends StatelessWidget {
                         'EmuKim',
                         style: TextStyle(
                           fontSize: 26,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           letterSpacing: -0.8,
                           color: EmuColors.ink,
                         ),
@@ -362,7 +362,7 @@ class ShareCardImage extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 27,
                                     height: 1.2,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w800,
                                     letterSpacing: -0.5,
                                   ),
                                 ),

@@ -34,8 +34,9 @@ abstract final class EmuColors {
 
 abstract final class EmuText {
   /// Daktilo karakteri. Cihazdaki eş aralıklı yazı tipini kullanır.
-  static const typewriter = 'monospace';
+  static const typewriter = 'PlexMono';
   static const typewriterFallback = [
+    'monospace',
     'Courier New',
     'Courier',
     'Menlo',
@@ -54,7 +55,7 @@ abstract final class EmuText {
   static const display = TextStyle(
     fontSize: 44,
     height: 1.0,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     letterSpacing: -1.5,
     color: EmuColors.ink,
   );
@@ -62,7 +63,7 @@ abstract final class EmuText {
   static const title = TextStyle(
     fontSize: 26,
     height: 1.1,
-    fontWeight: FontWeight.w900,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.6,
     color: EmuColors.ink,
   );
@@ -71,6 +72,7 @@ abstract final class EmuText {
 ThemeData buildEmuTheme() {
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: 'Jakarta',
     colorScheme: ColorScheme.fromSeed(
       seedColor: EmuColors.purple,
       surface: EmuColors.paper,

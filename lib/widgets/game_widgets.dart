@@ -174,7 +174,7 @@ class _SecretTarget extends StatelessWidget {
                     text: name,
                     style: const TextStyle(
                       color: EmuColors.goldLight,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const TextSpan(text: ' yazıyormuş gibi yaz.'),

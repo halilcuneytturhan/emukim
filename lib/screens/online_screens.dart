@@ -165,7 +165,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                 children: [
                   const Text(
                     'Özel oda kur',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
                   const Text('Arkadaşlarına 6 haneli kodu gönder.'),
@@ -261,7 +261,7 @@ class _NotConfigured extends StatelessWidget {
                 const SizedBox(height: 12),
                 const Text(
                   'Online mod henüz bağlanmadı',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
                 const Text(
@@ -558,7 +558,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 24,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 10),
