@@ -296,14 +296,13 @@ class ShareCardImage extends StatelessWidget {
                 children: [
                   const Row(
                     children: [
-                      PixelIcon(PixelGlyph.envelope, size: 26),
-                      SizedBox(width: 8),
+                      EmuLogo(size: 40),
+                      SizedBox(width: 10),
                       Text(
-                        'EmuKim',
+                        'Bunu kim yazdı?',
                         style: TextStyle(
-                          fontSize: 26,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -0.8,
                           color: EmuColors.ink,
                         ),
                       ),

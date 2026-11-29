@@ -203,17 +203,28 @@ class _PlayTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const TabLabel('Parti kart oyunu · 3–6 kişi'),
-              const SizedBox(height: 6),
-              const Text('EmuKim', style: EmuText.display),
-              const SizedBox(height: 6),
-              const Text(
-                'Arkadaşlarını yazışma biçiminden tanıyor musun?',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: EmuColors.inkSoft,
-                  height: 1.3,
-                ),
+              Row(
+                children: [
+                  const EmuLogo(size: 52),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TabLabel('Parti kart oyunu · 3–6 kişi'),
+                        SizedBox(height: 3),
+                        Text(
+                          'Arkadaşlarını yazışmasından tanı.',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: EmuColors.inkSoft,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 22),
               CardFan(

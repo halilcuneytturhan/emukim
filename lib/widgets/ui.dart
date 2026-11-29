@@ -374,3 +374,39 @@ void showEmuSnack(BuildContext context, String message) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }
+
+/// EmuKim logosu (yuvarlatılmış kare).
+class EmuLogo extends StatelessWidget {
+  const EmuLogo({super.key, this.size = 48});
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'EmuKim',
+      image: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * 0.26),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF14203E).withValues(alpha: 0.25),
+              blurRadius: 14,
+              spreadRadius: -4,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.26),
+          child: Image.asset(
+            'assets/brand/emukim_logo.png',
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+      ),
+    );
+  }
+}

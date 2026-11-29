@@ -27,7 +27,7 @@ void main() {
     t,
   ) async {
     await pumpApp(t, const Size(320, 568));
-    expect(find.text('EmuKim'), findsOneWidget);
+    expect(find.bySemanticsLabel('EmuKim'), findsOneWidget);
     expect(find.text('Bunu kim\nyazdı?'), findsOneWidget);
     expect(find.text('Online oyna'), findsOneWidget);
     expect(find.text('Tek telefonda oyna'), findsOneWidget);
