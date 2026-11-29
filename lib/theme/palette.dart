@@ -4,15 +4,19 @@ import 'package:material_ui/material_ui.dart';
 /// kartlar için gece mavisi, zümrüt, gül pembesi, bordo; Taklit için metalik altın.
 abstract final class EmuColors {
   // Referans ekran görüntülerinden piksel örneklenerek alınan değerler.
-  static const paper = Color(0xFFFCFCFB); // neredeyse saf beyaz zemin
-  static const paperDeep = Color(0xFFF1F0F3);
-  static const ink = Color(0xFF0E0E10);
-  static const inkSoft = Color(0xFF747474);
+  // Koyu tema: zemin logo laciverti (açılış ekranıyla aynı).
+  static const paper = Color(0xFF162240);
+  static const paperDeep = Color(0xFF263661); // ilerleme izi, ayraç
+  static const surface = Color(0xFF213058); // çip, liste satırı, giriş alanı
+  static const surfaceHi = Color(0xFF2E3F70);
+  static const ink = Color(0xFFF3F0FA); // zemin üstündeki metin
+  static const inkDark = Color(0xFF0E0E10); // altın/açık yüzey üstündeki metin
+  static const inkSoft = Color(0xFFA7ABCB);
   static const purple = Color(0xFF6A52A8); // tozlu mor kart
   static const purpleDeep = Color(0xFF3E2F6B);
   static const lavender = Color(0xFFAC91FA); // alt menü / etiket
-  static const lavenderSoft = Color(0xFFEDE7FD);
-  static const label = Color(0xFF8A6BE6); // küçük mor başlıklar
+  static const lavenderSoft = Color(0xFF34366E); // seçili satır
+  static const label = Color(0xFFB9A4FF); // küçük mor başlıklar
   static const midnight = Color(0xFF5B6A9E); // tozlu çelik mavisi
   static const emerald = Color(0xFF38795B);
   static const mint = Color(0xFF32BD7C); // parlak yeşil hap
@@ -23,13 +27,15 @@ abstract final class EmuColors {
   static const gold = Color(0xFFD1A333);
   static const goldLight = Color(0xFFE8C260);
   static const goldDeep = Color(0xFF7A5A1E);
-  static const night = Color(0xFF201F25); // koyu bilgi kartı
+  static const night = Color(
+    0xFF0C1330,
+  ); // zeminden koyu bilgi kartı // koyu bilgi kartı
 
   static const cardCycle = [purple, midnight, emerald, rose, burgundy];
 
   /// Kart yüzeyindeki metin rengi.
   static Color onCard(Color c) =>
-      c.computeLuminance() > 0.6 ? ink : const Color(0xFFFFFFFF);
+      c.computeLuminance() > 0.5 ? inkDark : const Color(0xFFFFFFFF);
 }
 
 abstract final class EmuText {
@@ -73,9 +79,11 @@ ThemeData buildEmuTheme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: 'Jakarta',
+    brightness: Brightness.dark,
     colorScheme: ColorScheme.fromSeed(
       seedColor: EmuColors.purple,
-      surface: EmuColors.paper,
+      brightness: Brightness.dark,
+      surface: EmuColors.surface,
       onSurface: EmuColors.ink,
       primary: EmuColors.purple,
     ),
@@ -88,24 +96,45 @@ ThemeData buildEmuTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: EmuColors.surface,
+      hintStyle: const TextStyle(color: EmuColors.inkSoft),
+      counterStyle: const TextStyle(color: EmuColors.inkSoft),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: Color(0xFFE2DEEA), width: 1.2),
+        borderSide: const BorderSide(color: EmuColors.surfaceHi, width: 1.2),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: Color(0xFFE2DEEA), width: 1.2),
+        borderSide: const BorderSide(color: EmuColors.surfaceHi, width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: EmuColors.purple, width: 2.2),
+        borderSide: const BorderSide(color: EmuColors.lavender, width: 2),
       ),
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: EmuColors.ink,
+      contentTextStyle: TextStyle(
+        color: EmuColors.inkDark,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    dialogTheme: const DialogThemeData(backgroundColor: EmuColors.surface),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: EmuColors.paper,
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) =>
+            s.contains(WidgetState.selected) ? Colors.white : EmuColors.inkSoft,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? EmuColors.purple
+            : EmuColors.surfaceHi,
+      ),
     ),
   );
 }

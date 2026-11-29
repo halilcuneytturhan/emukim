@@ -225,7 +225,7 @@ class FolderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = gold ? EmuColors.ink : EmuColors.onCard(color);
+    final fg = gold ? EmuColors.inkDark : EmuColors.onCard(color);
     final hasTab = showTab;
     return LayoutBuilder(
       builder: (context, c) {

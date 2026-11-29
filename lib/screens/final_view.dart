@@ -491,7 +491,9 @@ class ShareCardImage extends StatelessWidget {
                                 Text(
                                   author == null ? '— ???' : '— $author',
                                   style: EmuText.tab(
-                                    imitation ? EmuColors.ink : Colors.white,
+                                    imitation
+                                        ? EmuColors.inkDark
+                                        : Colors.white,
                                     size: 14,
                                   ),
                                 ),

@@ -227,7 +227,7 @@ class _SecretTarget extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: EmuColors.ink,
+        color: EmuColors.night,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -576,7 +576,7 @@ class _GuessBoardState extends State<GuessBoard>
                       decoration: BoxDecoration(
                         color: i == _index
                             ? EmuColors.lavenderSoft
-                            : Colors.white,
+                            : EmuColors.surface,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -676,7 +676,7 @@ class _AnswerFace extends StatelessWidget {
                 child: Text(
                   assigned == null ? 'Kaydır, isim seç' : 'Tahmin: $assigned',
                   style: EmuText.tab(
-                    gold ? EmuColors.ink : EmuColors.onCard(color),
+                    gold ? EmuColors.inkDark : EmuColors.onCard(color),
                     size: 12,
                   ),
                 ),
@@ -717,7 +717,7 @@ class _NameChip extends StatelessWidget {
                 ? EmuColors.purple
                 : usedElsewhere
                 ? EmuColors.paperDeep
-                : Colors.white,
+                : EmuColors.surface,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               if (selected)
@@ -871,7 +871,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
                   'Çevirmek için dokun',
                   overflow: TextOverflow.ellipsis,
                   style: EmuText.tab(
-                    imitation ? EmuColors.ink : Colors.white,
+                    imitation ? EmuColors.inkDark : Colors.white,
                     size: 12,
                   ),
                 ),
@@ -910,7 +910,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
               fontSize: 17,
               height: 1.3,
               fontWeight: FontWeight.w800,
-              color: imitation ? EmuColors.ink : Colors.white,
+              color: imitation ? EmuColors.inkDark : Colors.white,
             ),
           ),
           const SizedBox(height: 12),
@@ -976,7 +976,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
           child: Text(
             k.toUpperCase(),
             style: EmuText.tab(
-              light ? EmuColors.inkSoft : Colors.white70,
+              light ? EmuColors.goldDeep : Colors.white70,
               size: 11,
             ),
           ),
@@ -985,7 +985,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
           child: Text(
             v,
             style: TextStyle(
-              color: light ? EmuColors.ink : Colors.white,
+              color: light ? EmuColors.inkDark : Colors.white,
               fontWeight: FontWeight.w700,
             ),
           ),

@@ -540,7 +540,7 @@ class _Choice extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           decoration: BoxDecoration(
-            color: selected ? EmuColors.purple : Colors.white,
+            color: selected ? EmuColors.purple : EmuColors.surface,
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(

@@ -27,11 +27,14 @@ class EmuKimApp extends StatelessWidget {
       builder: (context, child) {
         // Çok büyük yazı boyutlarında kartların taşmaması için üst sınır
         final mq = MediaQuery.of(context);
-        return MediaQuery(
-          data: mq.copyWith(
-            textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light, // koyu zeminde açık durum çubuğu
+          child: MediaQuery(
+            data: mq.copyWith(
+              textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3),
+            ),
+            child: child!,
           ),
-          child: child!,
         );
       },
       home: const SplashScreen(),

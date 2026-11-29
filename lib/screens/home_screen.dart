@@ -187,11 +187,15 @@ class FloatingNavBar extends StatelessWidget {
                     height: 56,
                     decoration: BoxDecoration(
                       color: i == selected
-                          ? const Color(0xFFEDEDEF)
+                          ? const Color(0xFFE6E6EE)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(28),
                     ),
-                    child: Icon(items[i].icon, size: 30, color: EmuColors.ink),
+                    child: Icon(
+                      items[i].icon,
+                      size: 30,
+                      color: EmuColors.inkDark,
+                    ),
                   ),
                 ),
               ),
@@ -427,7 +431,7 @@ class _RulesTab extends StatelessWidget {
             PixelIcon(
               g,
               size: 30,
-              ink: gold ? EmuColors.ink : Colors.white,
+              ink: gold ? EmuColors.inkDark : Colors.white,
               fill: gold ? EmuColors.goldLight : const Color(0x55FFFFFF),
             ),
             const SizedBox(height: 12),
@@ -710,7 +714,7 @@ class _DeckTabState extends State<_DeckTab> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: EmuColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -767,14 +771,14 @@ class _Pill extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: selected ? EmuColors.ink : const Color(0xFFEDEDEF),
+              color: selected ? EmuColors.ink : EmuColors.surface,
               borderRadius: BorderRadius.circular(22),
             ),
             child: Text(
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : EmuColors.ink,
+                color: selected ? EmuColors.inkDark : EmuColors.ink,
               ),
             ),
           ),

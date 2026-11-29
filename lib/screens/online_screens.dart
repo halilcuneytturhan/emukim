@@ -653,7 +653,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                   DotMatrixText(
                     counter.split(' ').first,
                     dot: 5,
-                    color: s.isImitation ? EmuColors.ink : Colors.white,
+                    color: s.isImitation ? EmuColors.inkDark : Colors.white,
                   ),
                   const SizedBox(height: 6),
                   Text(counter.split(' ').skip(1).join(' ')),
@@ -707,7 +707,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: on ? EmuColors.purple : const Color(0xFFEDEDEF),
+            color: on ? EmuColors.purple : EmuColors.surface,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
@@ -883,7 +883,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: EmuColors.surface,
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
@@ -981,7 +981,7 @@ class ReactionBar extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: EmuColors.surface,
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
