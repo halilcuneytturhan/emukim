@@ -1,0 +1,36 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'screens/home_screen.dart';
+import 'theme/palette.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  runApp(const EmuKimApp());
+}
+
+class EmuKimApp extends StatelessWidget {
+  const EmuKimApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'EmuKim',
+      debugShowCheckedModeBanner: false,
+      theme: buildEmuTheme(),
+      locale: const Locale('tr', 'TR'),
+      builder: (context, child) {
+        // Çok büyük yazı boyutlarında kartların taşmaması için üst sınır
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3),
+          ),
+          child: child!,
+        );
+      },
+      home: const HomeScreen(),
+    );
+  }
+}

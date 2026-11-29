@@ -1,0 +1,314 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/palette.dart';
+import 'pixel.dart';
+import 'surfaces.dart';
+
+class EmuButton extends StatelessWidget {
+  const EmuButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.color = EmuColors.purple,
+    this.glyph,
+    this.expand = true,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Color color;
+  final PixelGlyph? glyph;
+  final bool expand;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !busy;
+    final fg = EmuColors.onCard(color);
+    final child = AnimatedOpacity(
+      duration: const Duration(milliseconds: 150),
+      opacity: enabled ? 1 : 0.45,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(18),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color.lerp(color, Colors.white, 0.18)!, color],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: EmuColors.ink, width: 1.6),
+              boxShadow: const [
+                BoxShadow(color: EmuColors.ink, offset: Offset(0, 4)),
+              ],
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (busy)
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: fg,
+                    ),
+                  )
+                else if (glyph != null)
+                  PixelIcon(
+                    glyph!,
+                    size: 22,
+                    ink: EmuColors.ink,
+                    fill: Colors.white,
+                  ),
+                if (busy || glyph != null) const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 17,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Padding(padding: const EdgeInsets.only(bottom: 4), child: child);
+  }
+}
+
+class TabLabel extends StatelessWidget {
+  const TabLabel(this.text, {super.key, this.color = EmuColors.inkSoft});
+  final String text;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: EmuText.tab(color),
+  );
+}
+
+/// Ekran iskeleti: kâğıt zemin + güvenli alan + kaydırılabilir içerik.
+class EmuPage extends StatelessWidget {
+  const EmuPage({
+    super.key,
+    required this.child,
+    this.bottom,
+    this.scroll = true,
+    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 16),
+    this.header,
+  });
+
+  final Widget child;
+  final Widget? bottom;
+  final Widget? header;
+  final bool scroll;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = scroll
+        ? SingleChildScrollView(
+            padding: padding,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: child,
+          )
+        : Padding(padding: padding, child: child);
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              ?header,
+              Expanded(child: body),
+              if (bottom != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                  child: bottom,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class TopBar extends StatelessWidget {
+  const TopBar({super.key, this.title, this.onClose, this.trailing});
+  final String? title;
+  final VoidCallback? onClose;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
+      child: Row(
+        children: [
+          if (onClose != null)
+            IconButton(
+              tooltip: 'Kapat',
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded, color: EmuColors.ink),
+            )
+          else
+            const SizedBox(width: 12),
+          if (title != null)
+            Expanded(child: TabLabel(title!))
+          else
+            const Spacer(),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// "Telefonu Ece'ye ver" kapalı devir ekranı.
+class HandoffView extends StatelessWidget {
+  const HandoffView({
+    super.key,
+    required this.name,
+    required this.subtitle,
+    required this.onReady,
+    this.color = EmuColors.midnight,
+    this.onMenu,
+  });
+
+  final String name;
+  final String subtitle;
+  final VoidCallback onReady;
+  final Color color;
+  final VoidCallback? onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmuPage(
+      header: TopBar(
+        title: 'Gizli ekran',
+        trailing: onMenu == null
+            ? null
+            : IconButton(
+                tooltip: 'Menü',
+                onPressed: onMenu,
+                icon: const Icon(
+                  Icons.more_horiz_rounded,
+                  color: EmuColors.ink,
+                ),
+              ),
+      ),
+      bottom: EmuButton(
+        label: 'Hazırım',
+        glyph: PixelGlyph.eye,
+        onPressed: onReady,
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 300),
+            child: FolderCard(
+              color: color,
+              tabLabel: 'KAPALI',
+              padding: const EdgeInsets.fromLTRB(22, 40, 22, 40),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const PixelIcon(
+                    PixelGlyph.phone,
+                    size: 64,
+                    fill: EmuColors.lavender,
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    "Telefonu ${_dative(name)} ver",
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w900,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 15, height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Ekranı yalnızca $name görsün. Hazır olunca dokun.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: EmuColors.inkSoft),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Türkçe yönelme hâli eki: Ece'ye, Mert'e, Can'a, Zeynep'e.
+String _dative(String name) {
+  const back = 'aıou';
+  const front = 'eiöü';
+  const vowels = 'aeıioöuüAEIİOÖUÜ';
+  final lower = name.toLowerCase();
+  String? lastVowel;
+  for (var i = lower.length - 1; i >= 0; i--) {
+    final ch = lower[i];
+    if (back.contains(ch) || front.contains(ch)) {
+      lastVowel = ch;
+      break;
+    }
+  }
+  if (lastVowel == null) return name;
+  final suffixVowel = back.contains(lastVowel) ? 'a' : 'e';
+  final endsWithVowel = vowels.contains(name[name.length - 1]);
+  return "$name'${endsWithVowel ? 'y' : ''}$suffixVowel";
+}
+
+String dativeName(String name) => _dative(name);
+
+class CountdownText extends StatelessWidget {
+  const CountdownText({super.key, required this.secondsLeft});
+  final int secondsLeft;
+  @override
+  Widget build(BuildContext context) {
+    final s = secondsLeft.clamp(0, 5999);
+    final t =
+        '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+    return DotMatrixText(
+      t,
+      dot: 3.2,
+      color: s <= 10 ? EmuColors.burgundy : EmuColors.ink,
+    );
+  }
+}
+
+void showEmuSnack(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}

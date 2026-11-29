@@ -1,0 +1,280 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../game/rules.dart';
+
+/// Herkese açık yapılandırma: derlerken --dart-define ile verilir.
+/// Yönetici (service_role) anahtarı ASLA uygulamaya konmaz.
+abstract final class OnlineConfig {
+  static const url = String.fromEnvironment('SUPABASE_URL');
+  static const anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static bool get isConfigured => url.isNotEmpty && anonKey.isNotEmpty;
+}
+
+class OnlineInit {
+  static bool _done = false;
+  static Future<void> ensure() async {
+    if (_done || !OnlineConfig.isConfigured) return;
+    await Supabase.initialize(
+      url: OnlineConfig.url,
+      publishableKey: OnlineConfig.anonKey,
+    );
+    _done = true;
+  }
+}
+
+class OnlinePlayer {
+  OnlinePlayer.fromJson(Map<String, dynamic> j)
+    : id = j['user_id'] as String,
+      nickname = j['nickname'] as String,
+      seat = j['seat'] as int,
+      isReady = j['is_ready'] as bool,
+      score = j['score'] as int,
+      online = j['online'] as bool? ?? true;
+  final String id;
+  final String nickname;
+  final int seat;
+  final bool isReady;
+  final int score;
+  final bool online;
+}
+
+/// get_state RPC'sinin döndürdüğü, istemcinin görmeye yetkili olduğu durum.
+class OnlineState {
+  OnlineState.fromJson(Map<String, dynamic> j, {required DateTime receivedAt})
+    : roomId = j['room']['id'] as String,
+      code = j['room']['code'] as String,
+      hostId = j['room']['host_id'] as String,
+      status = j['room']['status'] as String,
+      roundNo = j['room']['round_no'] as int,
+      phase = j['room']['phase'] as String,
+      question = j['room']['question'] as String?,
+      isImitation = j['room']['is_imitation'] as bool,
+      answersCount = j['room']['answers_count'] as int,
+      guessesCount = j['room']['guesses_count'] as int,
+      playerCount = j['room']['player_count'] as int,
+      version = (j['room']['state_version'] as num).toInt(),
+      me = j['me'] as String,
+      players = (j['players'] as List)
+          .map((e) => OnlinePlayer.fromJson((e as Map).cast<String, dynamic>()))
+          .toList(),
+      myAnswer = j['my_answer'] as String?,
+      myTarget = j['my_target'] as String?,
+      guessLocked = j['guess_locked'] as bool? ?? false,
+      cards = (j['cards'] as List?)
+          ?.map(
+            (e) =>
+                MapEntry((e as Map)['card_id'] as String, e['text'] as String),
+          )
+          .toList(),
+      reveals = ((j['reveals'] as List?) ?? const [])
+          .map((e) => RoundResult.fromJson((e as Map).cast<String, dynamic>()))
+          .toList(),
+      _endsAt = _parse(j['room']['phase_ends_at']),
+      _skew =
+          _parse(j['room']['server_now'])?.difference(receivedAt) ??
+          Duration.zero;
+
+  static DateTime? _parse(Object? v) =>
+      v == null ? null : DateTime.parse(v as String).toUtc();
+
+  final String roomId, code, hostId, status, phase, me;
+  final int roundNo, answersCount, guessesCount, playerCount, version;
+  final String? question, myAnswer, myTarget;
+  final bool isImitation, guessLocked;
+  final List<OnlinePlayer> players;
+  final List<MapEntry<String, String>>? cards;
+  final List<RoundResult> reveals;
+  final DateTime? _endsAt;
+  final Duration _skew; // sunucu saati - cihaz saati
+
+  bool get isHost => hostId == me;
+  Map<String, String> get names => {for (final p in players) p.id: p.nickname};
+
+  /// Sunucunun belirlediği bitiş zamanına kalan saniye.
+  int? secondsLeft() {
+    final e = _endsAt;
+    if (e == null) return null;
+    final serverNow = DateTime.now().toUtc().add(_skew);
+    return (e.difference(serverNow).inMilliseconds / 1000).ceil();
+  }
+}
+
+class OnlineException implements Exception {
+  OnlineException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Supabase ile konuşan katman. Tüm yazma işlemleri sunucu fonksiyonlarıdır.
+class OnlineService extends ChangeNotifier {
+  OnlineService(this.client);
+  final SupabaseClient client;
+
+  OnlineState? state;
+  RealtimeChannel? _channel;
+  Timer? _poll;
+  bool _refreshing = false;
+  bool _again = false;
+  String? error;
+
+  static Future<OnlineService> connect() async {
+    await OnlineInit.ensure();
+    final client = Supabase.instance.client;
+    if (client.auth.currentSession == null) {
+      await client.auth.signInAnonymously();
+    }
+    return OnlineService(client);
+  }
+
+  Future<T> _rpc<T>(String fn, [Map<String, dynamic>? params]) async {
+    try {
+      return await client.rpc(fn, params: params) as T;
+    } on PostgrestException catch (e) {
+      throw OnlineException(e.message);
+    }
+  }
+
+  Future<Map<String, dynamic>?> activeRoom() async {
+    final r = await _rpc<dynamic>('my_active_room');
+    return r == null ? null : (r as Map).cast<String, dynamic>();
+  }
+
+  Future<String> createRoom(String nickname) async {
+    final r = await _rpc<Map<String, dynamic>>('create_room', {
+      'p_nickname': nickname,
+    });
+    return r['room_id'] as String;
+  }
+
+  Future<String> joinRoom(String code, String nickname) async {
+    final r = await _rpc<Map<String, dynamic>>('join_room', {
+      'p_code': code,
+      'p_nickname': nickname,
+    });
+    return r['room_id'] as String;
+  }
+
+  Future<void> open(String roomId) async {
+    await _subscribe(roomId);
+    await refresh(roomId);
+    // Realtime kaçırılırsa veya süre dolarsa diye düşük sıklıkta yoklama + tick
+    _poll?.cancel();
+    _poll = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) => _heartbeat(roomId),
+    );
+  }
+
+  Future<void> _subscribe(String roomId) async {
+    await _channel?.unsubscribe();
+    _channel = client
+        .channel('room:$roomId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'rooms',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: roomId,
+          ),
+          callback: (_) => refresh(roomId),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'room_players',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => refresh(roomId),
+        )
+        .subscribe();
+  }
+
+  Future<void> _heartbeat(String roomId) async {
+    final s = state;
+    try {
+      // tick: çevrimiçi işaretini yeniler, süre dolduysa aşamayı sunucuda ilerletir
+      final advanced = await _rpc<dynamic>('tick', {'p_room': roomId});
+      if (advanced == true || s == null || s.status != 'finished') {
+        await refresh(roomId);
+      }
+    } catch (_) {
+      /* bağlantı yoksa sessizce tekrar dener */
+    }
+  }
+
+  Future<void> refresh(String roomId) async {
+    if (_refreshing) {
+      _again = true;
+      return;
+    }
+    _refreshing = true;
+    try {
+      do {
+        _again = false;
+        final t = DateTime.now().toUtc();
+        final j = await _rpc<Map<String, dynamic>>('get_state', {
+          'p_room': roomId,
+        });
+        final next = OnlineState.fromJson(j, receivedAt: t);
+        state = next;
+        error = null;
+        notifyListeners();
+      } while (_again);
+    } catch (e) {
+      error = '$e';
+      notifyListeners();
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  Future<void> setReady(bool ready) => _act('set_ready', {'p_ready': ready});
+  Future<void> start() => _act('start_match', {});
+  Future<void> leave() async {
+    final room = state?.roomId;
+    if (room == null) return;
+    _poll?.cancel();
+    await _rpc<dynamic>('leave_room', {'p_room': room});
+  }
+
+  Future<void> submitAnswer(String text) =>
+      _act('submit_answer', {'p_round': state!.roundNo, 'p_text': text});
+  Future<void> submitGuesses(Map<String, String> g) => _act('submit_guesses', {
+    'p_round': state!.roundNo,
+    'p_guesses': [
+      for (final e in g.entries) {'card_id': e.key, 'author_id': e.value},
+    ],
+  });
+  Future<void> nextRound() => _act('next_round', {'p_round': state!.roundNo});
+  Future<void> tick() => _act('tick', {});
+
+  Future<void> _act(String fn, Map<String, dynamic> params) async {
+    final room = state!.roomId;
+    await _rpc<dynamic>(fn, {'p_room': room, ...params});
+    await refresh(room);
+  }
+
+  /// Oda ekranından çıkınca aboneliği kapatır (servis tekrar kullanılabilir).
+  void close() {
+    _poll?.cancel();
+    _poll = null;
+    _channel?.unsubscribe();
+    _channel = null;
+    state = null;
+  }
+
+  @override
+  void dispose() {
+    close();
+    super.dispose();
+  }
+}

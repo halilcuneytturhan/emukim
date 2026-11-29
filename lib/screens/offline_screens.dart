@@ -1,0 +1,338 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../game/offline_game.dart';
+import '../game/rules.dart';
+import '../theme/palette.dart';
+import '../widgets/game_widgets.dart';
+import '../widgets/pixel.dart';
+import '../widgets/ui.dart';
+import 'final_view.dart';
+
+class OfflineSetupScreen extends StatefulWidget {
+  const OfflineSetupScreen({super.key});
+  @override
+  State<OfflineSetupScreen> createState() => _OfflineSetupScreenState();
+}
+
+class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
+  final List<TextEditingController> _names = List.generate(
+    3,
+    (_) => TextEditingController(),
+  );
+
+  @override
+  void dispose() {
+    for (final c in _names) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  List<String> get _clean => _names.map((c) => c.text.trim()).toList();
+
+  String? get _error {
+    final n = _clean;
+    if (n.any((e) => e.isEmpty)) return null;
+    final lower = n.map((e) => e.toLowerCase()).toSet();
+    if (lower.length != n.length) return 'Her oyuncunun adı farklı olmalı.';
+    return null;
+  }
+
+  bool get _valid =>
+      _clean.every((e) => e.isNotEmpty) &&
+      _error == null &&
+      _names.length >= kMinPlayers;
+
+  Future<void> _start() async {
+    final prefs = await SharedPreferences.getInstance();
+    final match = OfflineMatch.create(_clean, prefs: prefs);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => OfflineGameScreen(match: match)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return EmuPage(
+      header: TopBar(
+        title: 'Tek telefonda oyna',
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      bottom: EmuButton(
+        label: 'Maçı başlat',
+        glyph: PixelGlyph.spark,
+        onPressed: _valid ? _start : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Kimler oynuyor?', style: EmuText.title),
+          const SizedBox(height: 6),
+          const Text(
+            '3–6 kişi. Telefon her cevaptan önce sıradaki kişiye geçer.',
+            style: TextStyle(color: EmuColors.inkSoft),
+          ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < _names.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color:
+                          EmuColors.cardCycle[i % EmuColors.cardCycle.length],
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: EmuColors.ink, width: 1.2),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _names[i],
+                      maxLength: 20,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: i == _names.length - 1
+                          ? TextInputAction.done
+                          : TextInputAction.next,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: '${i + 1}. oyuncunun adı',
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  if (_names.length > kMinPlayers)
+                    IconButton(
+                      tooltip: 'Oyuncuyu çıkar',
+                      onPressed: () =>
+                          setState(() => _names.removeAt(i).dispose()),
+                      icon: const Icon(Icons.remove_circle_outline_rounded),
+                    ),
+                ],
+              ),
+            ),
+          if (_names.length < kMaxPlayers)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () =>
+                    setState(() => _names.add(TextEditingController())),
+                icon: const Icon(Icons.add_rounded, color: EmuColors.purple),
+                label: const Text(
+                  'Oyuncu ekle',
+                  style: TextStyle(
+                    color: EmuColors.purple,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          if (_error != null)
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: EmuColors.burgundy,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class OfflineGameScreen extends StatefulWidget {
+  const OfflineGameScreen({super.key, required this.match});
+  final OfflineMatch match;
+  @override
+  State<OfflineGameScreen> createState() => _OfflineGameScreenState();
+}
+
+class _OfflineGameScreenState extends State<OfflineGameScreen>
+    with WidgetsBindingObserver {
+  OfflineMatch get m => widget.match;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    m.addListener(_onChange);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    m.removeListener(_onChange);
+    super.dispose();
+  }
+
+  void _onChange() => setState(() {});
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) m.hideSecret();
+  }
+
+  Future<void> _menu() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Maçtan çık?'),
+        content: const Text('Maç kaydedilir, ana ekrandan devam edebilirsin.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Çık'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Geri tuşu önceki oyuncunun ekranına dönmez; yalnızca çıkış menüsünü açar.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (m.stage == OfflineStage.finished) {
+          Navigator.of(context).pop();
+        } else if (m.stage != OfflineStage.write &&
+            m.stage != OfflineStage.guess) {
+          _menu();
+        }
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        child: KeyedSubtree(
+          key: ValueKey('${m.roundNo}-${m.stage}-${m.turn}'),
+          child: _body(),
+        ),
+      ),
+    );
+  }
+
+  Widget _body() {
+    final menu = IconButton(
+      tooltip: 'Menü',
+      onPressed: _menu,
+      icon: const Icon(Icons.more_horiz_rounded, color: EmuColors.ink),
+    );
+    switch (m.stage) {
+      case OfflineStage.roundIntro:
+        return EmuPage(
+          header: TopBar(title: 'Tur ${m.roundNo}/$kRounds', trailing: menu),
+          bottom: EmuButton(
+            label: 'Cevapları topla',
+            glyph: PixelGlyph.phone,
+            onPressed: m.startRound,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                m.isImitation ? 'Son tur: Taklit!' : 'Herkes bu kartı görsün',
+                style: EmuText.title,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                m.isImitation
+                    ? 'Herkese gizlice bir arkadaşının adı verilecek. Cevabını onun ağzından yaz. Biri cevabını o kişiye yakıştırırsa bonus puan senin.'
+                    : 'Telefon sırayla elden ele dolaşacak. Herkes en fazla 120 karakterlik bir cevap yazar.',
+                style: const TextStyle(color: EmuColors.inkSoft, height: 1.35),
+              ),
+              const SizedBox(height: 16),
+              QuestionCard(roundNo: m.roundNo, question: m.question),
+              const SizedBox(height: 16),
+              ScoreTable(totals: m.totals, names: m.names),
+            ],
+          ),
+        );
+      case OfflineStage.handoffWrite:
+        return HandoffView(
+          name: m.currentPlayer.name,
+          subtitle: m.isImitation
+              ? 'Gizli taklit görevin seni bekliyor.'
+              : 'Sıra sende: cevabını yaz.',
+          color: m.isImitation ? EmuColors.burgundy : EmuColors.midnight,
+          onReady: m.ready,
+          onMenu: _menu,
+        );
+      case OfflineStage.write:
+        return AnswerComposer(
+          key: ValueKey('write-${m.currentPlayer.id}'),
+          roundNo: m.roundNo,
+          question: m.question,
+          imitationTargetName: m.currentTarget,
+          header: TopBar(
+            title:
+                '${m.currentPlayer.name} yazıyor · ${m.turn + 1}/${m.players.length}',
+          ),
+          onSubmit: m.submitAnswer,
+        );
+      case OfflineStage.handoffGuess:
+        return HandoffView(
+          name: m.currentPlayer.name,
+          subtitle: 'Tahmin sırası sende. Kartları isimlerle eşleştir.',
+          color: EmuColors.emerald,
+          onReady: m.ready,
+          onMenu: _menu,
+        );
+      case OfflineStage.guess:
+        final p = m.currentPlayer;
+        return GuessBoard(
+          key: ValueKey('guess-${p.id}'),
+          roundNo: m.roundNo,
+          question: m.question,
+          cards: m.cardsFor(p.id).map((e) => AnonCard(e.key, e.value)).toList(),
+          names: m.namesFor(p.id),
+          header: TopBar(
+            title:
+                '${p.name} tahmin ediyor · ${m.turn + 1}/${m.players.length}',
+          ),
+          onLock: (g) {
+            try {
+              m.submitGuess(g);
+            } on ArgumentError catch (e) {
+              showEmuSnack(context, '${e.message}');
+            }
+          },
+        );
+      case OfflineStage.reveal:
+        final r = m.lastResult!;
+        return EmuPage(
+          header: TopBar(title: 'Herkes baksın', trailing: menu),
+          bottom: EmuButton(
+            label: m.roundNo >= kRounds ? 'Final skorları' : 'Sonraki tur',
+            glyph: PixelGlyph.spark,
+            onPressed: m.nextRound,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RevealList(result: r, names: m.names, question: m.question),
+              const SizedBox(height: 8),
+              ScoreTable(totals: m.totals, names: m.names, gained: r.points),
+            ],
+          ),
+        );
+      case OfflineStage.finished:
+        return FinalView(
+          results: m.results,
+          names: m.names,
+          onExit: () => Navigator.of(context).pop(),
+        );
+    }
+  }
+}
