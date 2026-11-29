@@ -101,11 +101,15 @@ class _FinalViewState extends State<FinalView> {
                       color: Colors.white,
                     ),
                     const Spacer(),
-                    Text(
-                      a.title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        a.title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     Text(

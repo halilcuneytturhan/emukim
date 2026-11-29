@@ -330,13 +330,18 @@ class FolderCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: padding.copyWith(top: padding.top + topInset),
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(color: fg),
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: fg),
-                        child: child ?? const SizedBox.expand(),
+                  // Kart her zaman verilen genişliği kaplar; içerik dar olsa da
+                  // gövde ve parlama aynı boyda kalır.
+                  SizedBox(
+                    width: c.hasBoundedWidth ? c.maxWidth : null,
+                    child: Padding(
+                      padding: padding.copyWith(top: padding.top + topInset),
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(color: fg),
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: fg),
+                          child: child ?? const SizedBox.expand(),
+                        ),
                       ),
                     ),
                   ),
