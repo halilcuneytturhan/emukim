@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/palette.dart';
 import 'home_screen.dart';
 
-/// Logonun zemin rengi; yerel açılış ekranıyla aynı (dikişsiz geçiş).
-const kSplashBackground = Color(0xFF162240);
+/// Siyah zemin; yerel açılış ekranı ve uygulamayla aynı (dikişsiz geçiş).
+const kSplashBackground = Color(0xFF0A0A0C);
 
 /// Animasyonlu açılış: logo belirir, slogan daktiloyla yazılır, sonra ana ekran.
 class SplashScreen extends StatefulWidget {
@@ -106,9 +106,12 @@ class _SplashScreenState extends State<SplashScreen>
                                   ),
                                 ],
                               ),
-                              child: Image.asset(
-                                'assets/brand/emukim_logo.png',
-                                semanticLabel: 'EmuKim',
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(46),
+                                child: Image.asset(
+                                  'assets/brand/emukim_logo.png',
+                                  semanticLabel: 'EmuKim',
+                                ),
                               ),
                             ),
                           ),

@@ -4,18 +4,18 @@ import 'package:material_ui/material_ui.dart';
 /// kartlar için gece mavisi, zümrüt, gül pembesi, bordo; Taklit için metalik altın.
 abstract final class EmuColors {
   // Referans ekran görüntülerinden piksel örneklenerek alınan değerler.
-  // Koyu tema: zemin logo laciverti (açılış ekranıyla aynı).
-  static const paper = Color(0xFF162240);
-  static const paperDeep = Color(0xFF263661); // ilerleme izi, ayraç
-  static const surface = Color(0xFF213058); // çip, liste satırı, giriş alanı
-  static const surfaceHi = Color(0xFF2E3F70);
+  // Karanlık mod: siyah zemin, referanstaki koyu kart tonunda yüzeyler.
+  static const paper = Color(0xFF0A0A0C); // siyah zemin
+  static const paperDeep = Color(0xFF2A2A31); // ilerleme izi, ayraç
+  static const surface = Color(0xFF1C1B21); // çip, liste satırı, giriş alanı
+  static const surfaceHi = Color(0xFF2C2B33);
   static const ink = Color(0xFFF3F0FA); // zemin üstündeki metin
   static const inkDark = Color(0xFF0E0E10); // altın/açık yüzey üstündeki metin
-  static const inkSoft = Color(0xFFA7ABCB);
+  static const inkSoft = Color(0xFFA3A1AE);
   static const purple = Color(0xFF6A52A8); // tozlu mor kart
   static const purpleDeep = Color(0xFF3E2F6B);
   static const lavender = Color(0xFFAC91FA); // alt menü / etiket
-  static const lavenderSoft = Color(0xFF34366E); // seçili satır
+  static const lavenderSoft = Color(0xFF2B2640); // seçili satır
   static const label = Color(0xFFB9A4FF); // küçük mor başlıklar
   static const midnight = Color(0xFF5B6A9E); // tozlu çelik mavisi
   static const emerald = Color(0xFF38795B);
@@ -27,9 +27,7 @@ abstract final class EmuColors {
   static const gold = Color(0xFFD1A333);
   static const goldLight = Color(0xFFE8C260);
   static const goldDeep = Color(0xFF7A5A1E);
-  static const night = Color(
-    0xFF0C1330,
-  ); // zeminden koyu bilgi kartı // koyu bilgi kartı
+  static const night = Color(0xFF201F25); // referanstaki koyu bilgi kartı
 
   static const cardCycle = [purple, midnight, emerald, rose, burgundy];
 
