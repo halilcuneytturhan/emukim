@@ -87,7 +87,6 @@ class _OfflineSetupScreenState extends State<OfflineSetupScreen> {
                       color:
                           EmuColors.cardCycle[i % EmuColors.cardCycle.length],
                       borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: EmuColors.ink, width: 1.2),
                     ),
                   ),
                   const SizedBox(width: 10),

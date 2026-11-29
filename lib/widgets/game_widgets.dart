@@ -420,7 +420,6 @@ class _GuessBoardState extends State<GuessBoard>
                             ? EmuColors.purple
                             : EmuColors.lavender,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: EmuColors.ink, width: 1.2),
                       ),
                     ),
                   ),
@@ -544,7 +543,7 @@ class _NameChip extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -555,9 +554,16 @@ class _NameChip extends StatelessWidget {
                 ? EmuColors.purple
                 : usedElsewhere
                 ? EmuColors.paperDeep
-                : Colors.white.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: EmuColors.ink, width: 1.4),
+                : Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              if (selected)
+                BoxShadow(
+                  color: EmuColors.purple.withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+            ],
           ),
           child: Text(
             name,
@@ -674,7 +680,7 @@ class _FlipRevealCardState extends State<FlipRevealCard>
         .map((e) => '${widget.names[e.key]}: ${widget.names[e.value]} sandı')
         .toList();
     return FolderCard(
-      color: imitation ? EmuColors.gold : EmuColors.paper,
+      color: imitation ? EmuColors.gold : EmuColors.ink,
       gold: imitation,
       tabLabel: author.toUpperCase(),
       tabAlignment: 0.06,
@@ -684,27 +690,36 @@ class _FlipRevealCardState extends State<FlipRevealCard>
         children: [
           Text(
             '“${c.text}”',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               height: 1.3,
               fontWeight: FontWeight.w800,
-              color: EmuColors.ink,
+              color: imitation ? EmuColors.ink : Colors.white,
             ),
           ),
           const SizedBox(height: 12),
-          _kv('Gerçek yazar', author),
+          _kv(imitation, 'Gerçek yazar', author),
           if (imitation)
-            _kv('Taklit edilen', widget.names[c.imitatedId] ?? '?'),
+            _kv(imitation, 'Taklit edilen', widget.names[c.imitatedId] ?? '?'),
           if (imitation)
-            _kv('Taklit bonusu', c.bonus == 0 ? 'yok' : '+${c.bonus}'),
-          _kv('Bilenler', correct.isEmpty ? 'kimse' : correct.join(', ')),
-          if (fooled.isNotEmpty) _kv('Yanılanlar', fooled.join(' · ')),
+            _kv(
+              imitation,
+              'Taklit bonusu',
+              c.bonus == 0 ? 'yok' : '+${c.bonus}',
+            ),
+          _kv(
+            imitation,
+            'Bilenler',
+            correct.isEmpty ? 'kimse' : correct.join(', '),
+          ),
+          if (fooled.isNotEmpty)
+            _kv(imitation, 'Yanılanlar', fooled.join(' · ')),
         ],
       ),
     );
   }
 
-  Widget _kv(String k, String v) => Padding(
+  Widget _kv(bool light, String k, String v) => Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -713,14 +728,17 @@ class _FlipRevealCardState extends State<FlipRevealCard>
           width: 112,
           child: Text(
             k.toUpperCase(),
-            style: EmuText.tab(EmuColors.inkSoft, size: 11),
+            style: EmuText.tab(
+              light ? EmuColors.inkSoft : Colors.white70,
+              size: 11,
+            ),
           ),
         ),
         Expanded(
           child: Text(
             v,
-            style: const TextStyle(
-              color: EmuColors.ink,
+            style: TextStyle(
+              color: light ? EmuColors.ink : Colors.white,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -800,7 +818,7 @@ class ScoreTable extends StatelessWidget {
     final rows = totals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     return FolderCard(
-      color: EmuColors.lavenderSoft,
+      color: EmuColors.ink,
       tabLabel: 'SKOR',
       tabAlignment: 0.85,
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
@@ -829,7 +847,7 @@ class ScoreTable extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: EmuColors.ink,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -839,13 +857,13 @@ class ScoreTable extends StatelessWidget {
                       child: DotMatrixText(
                         '+${gained![r.key]}',
                         dot: 2.6,
-                        color: EmuColors.emerald,
+                        color: const Color(0xFF6FE0A8),
                       ),
                     ),
                   DotMatrixText(
                     r.value.toString().padLeft(2, '0'),
                     dot: 4,
-                    color: EmuColors.ink,
+                    color: Colors.white,
                   ),
                 ],
               ),

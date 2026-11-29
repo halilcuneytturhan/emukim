@@ -26,7 +26,7 @@ class DotMatrixText extends StatelessWidget {
     super.key,
     this.dot = 4,
     this.color = EmuColors.ink,
-    this.offAlpha = 0.10,
+    this.offAlpha = 0.0,
   });
 
   final String text;
@@ -59,6 +59,9 @@ class _DotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final on = Paint()..color = color;
+    final glow = Paint()
+      ..color = color.withValues(alpha: 0.45)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, dot * 0.7);
     final off = Paint()..color = color.withValues(alpha: offAlpha);
     for (var ci = 0; ci < chars.length; ci++) {
       final rows = _dotFont[chars[ci]]!;
@@ -68,7 +71,12 @@ class _DotPainter extends CustomPainter {
             ci * 6 * cell + x * cell + dot / 2,
             y * cell + dot / 2,
           );
-          canvas.drawCircle(c, dot / 2, rows[y][x] == '1' ? on : off);
+          if (rows[y][x] == '1') {
+            canvas.drawCircle(c, dot * 0.6, glow);
+            canvas.drawCircle(c, dot / 2, on);
+          } else if (offAlpha > 0) {
+            canvas.drawCircle(c, dot / 2, off);
+          }
         }
       }
     }

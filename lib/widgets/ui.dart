@@ -33,21 +33,28 @@ class EmuButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: enabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(32),
           child: Ink(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.lerp(color, Colors.white, 0.18)!, color],
+                begin: const Alignment(-1, -1),
+                end: const Alignment(1, 1),
+                colors: [
+                  Color.lerp(color, Colors.white, 0.14)!,
+                  color,
+                  Color.lerp(color, Colors.black, 0.22)!,
+                ],
               ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: EmuColors.ink, width: 1.6),
-              boxShadow: const [
-                BoxShadow(color: EmuColors.ink, offset: Offset(0, 4)),
+              borderRadius: BorderRadius.circular(32),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: enabled ? 0.38 : 0.0),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
               ],
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 19),
             child: Row(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -65,8 +72,8 @@ class EmuButton extends StatelessWidget {
                   PixelIcon(
                     glyph!,
                     size: 22,
-                    ink: EmuColors.ink,
-                    fill: Colors.white,
+                    ink: fg,
+                    fill: fg.withValues(alpha: 0.35),
                   ),
                 if (busy || glyph != null) const SizedBox(width: 10),
                 Flexible(
@@ -75,9 +82,9 @@ class EmuButton extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: fg,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17,
-                      letterSpacing: -0.2,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      letterSpacing: -0.3,
                     ),
                   ),
                 ),
@@ -92,7 +99,7 @@ class EmuButton extends StatelessWidget {
 }
 
 class TabLabel extends StatelessWidget {
-  const TabLabel(this.text, {super.key, this.color = EmuColors.inkSoft});
+  const TabLabel(this.text, {super.key, this.color = EmuColors.purple});
   final String text;
   final Color color;
   @override
@@ -100,7 +107,26 @@ class TabLabel extends StatelessWidget {
     text.toUpperCase(),
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: EmuText.tab(color),
+    style: TextStyle(
+      color: color,
+      fontSize: 13,
+      fontWeight: FontWeight.w900,
+      letterSpacing: 0.2,
+    ),
+  );
+}
+
+/// Daktilo karakterinde iri bölüm başlığı.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: EmuText.tab(
+      EmuColors.ink,
+      size: 24,
+    ).copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.5, height: 1.15),
   );
 }
 
