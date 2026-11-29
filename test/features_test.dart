@@ -6,6 +6,7 @@ import 'package:emukim/game/questions.dart';
 import 'package:emukim/game/rules.dart';
 import 'package:emukim/main.dart';
 import 'package:emukim/screens/offline_screens.dart';
+import 'package:emukim/screens/splash_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -166,4 +167,19 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'açılış: logo ve slogan, sonra ana ekran; dokununca hemen geçer',
+    (t) async {
+      await t.pumpWidget(const EmuKimApp());
+      await t.pump(const Duration(milliseconds: 1200));
+      expect(find.bySemanticsLabel('EmuKim'), findsWidgets);
+      expect(find.textContaining('Bunu'), findsOneWidget);
+      expect(find.text('Online oyna'), findsNothing);
+      await t.tap(find.byType(SplashScreen));
+      await t.pumpAndSettle();
+      expect(find.text('Online oyna'), findsOneWidget);
+      expect(find.byType(SplashScreen), findsNothing);
+    },
+  );
 }
