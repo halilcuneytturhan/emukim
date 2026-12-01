@@ -1,4 +1,4 @@
-package com.emukim.emukim
+package com.emukim.app
 
 import io.flutter.embedding.android.FlutterActivity
 

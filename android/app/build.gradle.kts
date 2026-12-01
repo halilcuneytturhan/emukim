@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.emukim.emukim"
+    namespace = "com.emukim.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
