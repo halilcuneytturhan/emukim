@@ -1,6 +1,6 @@
-# EmuKim Gizlilik Politikası (taslak)
+# EmuKim Gizlilik Politikası
 
-_Son güncelleme: 29 Kasım 2026. Yayından önce geliştiricinin adı ve iletişim adresiyle tamamlanmalıdır._
+_Sürüm 1.0 · Yürürlük: 1 Aralık 2026 · Yayınlanan metin: https://halilcuneytturhan.github.io/emukim/privacy.html_
 
 ## Toplanan veriler
 
@@ -33,4 +33,4 @@ Uygulamada **Ana ekran > Gizlilik ve veriler** bölümünden:
 
 ## İletişim
 
-[Geliştirici adı] · [e-posta adresi]
+Veri sorumlusu: Emrullah Memduhoğlu · m.oglu34@icloud.com
