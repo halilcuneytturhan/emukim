@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  EmuKim gizlilik manifesti (App Store zorunlu). PRIVACY.md ve App Store
+  Connect'teki Gizlilik Etiketi yanıtlarıyla aynı olmalı; veri akışı
+  değişirse üçü birlikte güncellenir.
+
+  - İzleme, reklam, analitik yok.
+  - Tek telefon modu: her şey cihazda kalır, toplanmış sayılmaz.
+  - Online mod (Supabase, anonim oturum):
+    * Kullanıcı kimliği: anonim sunucu kimliği.
+    * Diğer kullanıcı içeriği: takma ad, cevaplar, tahminler, oylar,
+      online yazılan kartlar. 24 saat hareketsiz odalarla birlikte silinir.
+    Anonim kimlikle eşleştiği için "linked" bildirilir.
+  - Gerekçe isteyen API'leri (UserDefaults, dosya zamanı) kullanan Flutter
+    eklentileri kendi manifestlerini taşır; uygulama kodu doğrudan kullanmaz.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>
