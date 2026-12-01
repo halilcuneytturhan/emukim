@@ -13,6 +13,8 @@ Sunucuda (Supabase) şunlar tutulur:
 - Oyun sırasında yazdığınız cevaplar, tahminleriniz ve "en komik" oylarınız
 - Oda kodu, skorlar ve son görülme zamanı
 
+**Şikâyetler:** Bir oyuncuyu şikâyet ettiğinde iki tarafın anonim kimliği, oda kodu, sebep ve şikâyet edilen oyuncunun o odadaki takma adı ve cevaplarının kopyası incelenmek üzere en fazla 90 gün saklanır. Engellenen oyuncu listesi yalnızca cihazda tutulur.
+
 Emoji tepkileri saklanmaz; yalnızca o anda odadaki oyunculara iletilir.
 
 ## Kimler görebilir

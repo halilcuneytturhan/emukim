@@ -16,6 +16,13 @@ abstract final class Fx {
       final prefs = await SharedPreferences.getInstance();
       soundOn.value = prefs.getBool(_key) ?? true;
     } catch (_) {}
+    try {
+      // iOS "ambient": sessiz anahtarına uyar, kullanıcının çalan müziğini
+      // kesmez, üstüne karışır.
+      await AudioPlayer.global.setAudioContext(
+        AudioContextConfig(respectSilence: true).build(),
+      );
+    } catch (_) {}
   }
 
   static Future<void> setSound(bool on) async {

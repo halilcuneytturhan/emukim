@@ -9,6 +9,7 @@ import '../game/custom_questions.dart';
 import '../game/questions.dart';
 import '../game/rules.dart';
 import '../online/invite_links.dart';
+import '../online/moderation.dart';
 import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
@@ -18,6 +19,23 @@ import '../widgets/ui.dart';
 import 'final_view.dart';
 
 const _nickKey = 'emukim.nickname';
+const _termsKey = 'emukim.online_terms_v1';
+
+/// Online kullanım kuralları (App Store 1.2: uygunsuz içeriğe sıfır tolerans).
+/// Tam metin: https://halilcuneytturhan.github.io/emukim/terms.html
+const onlineTermsText =
+    'Online oyunda yazdığın takma ad, cevaplar ve kartlar odadaki diğer '
+    'oyunculara gösterilir. Katılarak şu kurallara uymayı kabul edersin:\n\n'
+    '• Küfür, hakaret, nefret söylemi, ayrımcılık, cinsel içerik, taciz, '
+    'tehdit ve yasa dışı içerik yasaktır. Uygunsuz içeriğe ve kötü niyetli '
+    'kullanıcılara sıfır tolerans gösterilir.\n'
+    '• Kendinin ya da başkasının telefon numarası, adresi gibi kişisel '
+    'bilgilerini yazma.\n'
+    '• Uygunsuz içerik filtrelenir. Rahatsız olduğun bir oyuncuyu bayrak '
+    'simgesinden şikâyet edebilir veya engelleyebilirsin. Şikâyetler 24 saat '
+    'içinde incelenir; kuralı çiğneyenlerin içeriği silinir ve erişimleri '
+    'engellenir.\n'
+    '• Oda sahibi lobide oyuncuları odadan çıkarabilir.';
 
 class OnlineEntryScreen extends StatefulWidget {
   const OnlineEntryScreen({super.key, this.initialCode});
@@ -80,6 +98,34 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
 
   String get _nickname => _nick.text.trim();
 
+  /// İlk online girişte kullanım kurallarını bir kez onaylatır.
+  Future<bool> _ensureTerms() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_termsKey) ?? false) return true;
+    if (!mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        title: const Text('Online oyun kuralları'),
+        content: const SingleChildScrollView(child: Text(onlineTermsText)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Kabul ediyorum'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    await prefs.setBool(_termsKey, true);
+    return true;
+  }
+
   /// Davet mesajının tamamı yapıştırılsa bile içindeki 6 haneli kodu bulur.
   Future<void> _pasteCode() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
@@ -98,6 +144,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
       showEmuSnack(context, 'Önce bir takma ad yaz.');
       return;
     }
+    if (!await _ensureTerms()) return;
     setState(() => _busy = true);
     try {
       (await SharedPreferences.getInstance()).setString(_nickKey, _nickname);
@@ -494,9 +541,150 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           ),
         if (s.secondsLeft() != null && s.phase != 'finished')
           CountdownText(secondsLeft: s.secondsLeft()!),
+        _moderationButton(s),
       ],
     ),
   );
+
+  Widget _moderationButton(OnlineState s) => IconButton(
+    tooltip: 'Oyuncuyu şikâyet et veya engelle',
+    onPressed: () => _moderationSheet(s),
+    icon: const Icon(Icons.flag_outlined, size: 20, color: EmuColors.ink),
+  );
+
+  /// Odadaki oyunculardan birini şikâyet etme / engelleme listesi.
+  Future<void> _moderationSheet(OnlineState s) async {
+    final others = s.players.where((p) => p.id != s.me).toList();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            const Text(
+              'Uygunsuz bir takma ad ya da cevap mı gördün? '
+              'Oyuncuyu şikâyet et; 24 saat içinde inceleriz. '
+              'Engellediğin oyuncunun adı ve cevapları sana gösterilmez.',
+            ),
+            const SizedBox(height: 8),
+            if (others.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Odada başka oyuncu yok.'),
+              ),
+            for (final p in others)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(p.nickname),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(c);
+                        _report(p);
+                      },
+                      child: const Text('Şikâyet et'),
+                    ),
+                    if (!Moderation.isBlocked(p.id))
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(c);
+                          _block(p);
+                        },
+                        child: const Text('Engelle'),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const _reportReasons = [
+    'Küfür veya hakaret',
+    'Cinsel içerik',
+    'Nefret söylemi veya ayrımcılık',
+    'Taciz veya zorbalık',
+    'Kişisel bilgi paylaşımı',
+    'Diğer uygunsuz içerik',
+  ];
+
+  Future<void> _report(OnlinePlayer p) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text('${p.nickname} neden şikâyet ediliyor?'),
+        children: [
+          for (final r in _reportReasons)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, r),
+              child: Text(r),
+            ),
+        ],
+      ),
+    );
+    if (reason == null || !mounted) return;
+    await _do(() async {
+      await svc.report(p.id, reason);
+      if (!mounted) return;
+      final block = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Şikâyetin alındı'),
+          content: Text(
+            'Teşekkürler, 24 saat içinde inceleyeceğiz. '
+            '${p.nickname} adlı oyuncuyu engellemek ister misin?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Hayır'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Engelle'),
+            ),
+          ],
+        ),
+      );
+      if (block == true) await _applyBlock(p);
+    });
+  }
+
+  Future<void> _block(OnlinePlayer p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${p.nickname} engellensin mi?'),
+        content: const Text(
+          'Bu oyuncunun adı ve cevapları sana gösterilmez. '
+          'Oda sahibiysen onu lobide odadan da çıkarabilirsin.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Engelle'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _applyBlock(p);
+  }
+
+  Future<void> _applyBlock(OnlinePlayer p) async {
+    await Moderation.block(p.id);
+    await svc.refresh(widget.roomId);
+    if (mounted) showEmuSnack(context, 'Oyuncu engellendi.');
+  }
 
   Widget _body(OnlineState s) {
     final roundTitle = s.isImitation
@@ -803,7 +991,11 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         s.players.length <= kMaxPlayers &&
         readyCount == s.players.length;
     return EmuPage(
-      header: TopBar(title: 'Lobi', onClose: _leave),
+      header: TopBar(
+        title: 'Lobi',
+        onClose: _leave,
+        trailing: _moderationButton(s),
+      ),
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -37,6 +37,7 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
    - `supabase/migrations/20261129000003_emukim_v2.sql` (kategoriler, 3/5/7 tur, en komik oylaması, oyuncu çıkarma, tekrar oyna)
    - `supabase/migrations/20261129000004_emukim_questions_v2.sql` (150 kart + kategoriler)
    - `supabase/migrations/20261129000005_emukim_v3.sql` (online kendi kartlar, sunucu zamanlayıcısı, eski oda temizliği, verilerimi sil, özel Realtime kanalı)
+   - `supabase/migrations/20261201000006_emukim_reports.sql` (oyuncu şikâyeti: `reports` tablosu, `report_player`; yönetici için `delete_user_content`)
 3. **Anonim girişi aç**: Dashboard → Authentication → Sign In / Providers → *Allow anonymous sign-ins* açık.
 4. **Realtime**: migration `rooms` ve `room_players` tablolarını `supabase_realtime` yayınına ekler. Database → Publications'ta göründüğünü kontrol et. Uygulama oda kanalına **özel (private)** katılır; Realtime → Settings'te "Allow public access" kapatılabilir, yetkiyi 0005'teki `realtime.messages` politikaları verir.
 5. **Zamanlayıcı (önerilir)**: Integrations → Cron (pg_cron) eklentisini aç, sonra 0005'i yeniden çalıştır. Böylece odada açık uygulama kalmasa bile süreler sunucuda ilerler ve 24 saatlik odalar silinir. pg_cron yoksa oyuncuların uygulamaları süreleri ilerletmeye devam eder.

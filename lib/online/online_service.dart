@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../game/rules.dart';
+import 'moderation.dart';
 
 /// Herkese açık yapılandırma: derlerken --dart-define ile verilir.
 /// Yönetici (service_role) anahtarı ASLA uygulamaya konmaz.
@@ -28,7 +29,10 @@ class OnlineInit {
 class OnlinePlayer {
   OnlinePlayer.fromJson(Map<String, dynamic> j)
     : id = j['user_id'] as String,
-      nickname = j['nickname'] as String,
+      nickname = Moderation.nick(
+        j['user_id'] as String,
+        j['nickname'] as String,
+      ),
       seat = j['seat'] as int,
       isReady = j['is_ready'] as bool,
       score = j['score'] as int,
@@ -50,14 +54,16 @@ class OnlineState {
       status = j['room']['status'] as String,
       roundNo = j['room']['round_no'] as int,
       phase = j['room']['phase'] as String,
-      question = j['room']['question'] as String?,
+      question = _maskOpt(j['room']['question'] as String?),
       isImitation = j['room']['is_imitation'] as bool,
       roundCount = j['room']['round_count'] as int? ?? kRounds,
       categories = ((j['room']['categories'] as List?) ?? const [])
           .cast<String>(),
       myFunnyVote = j['my_funny_vote'] as String?,
       customQuestions = ((j['room']['custom_questions'] as List?) ?? const [])
-          .cast<String>(),
+          .cast<String>()
+          .map(Moderation.mask)
+          .toList(),
       answersCount = j['room']['answers_count'] as int,
       guessesCount = j['room']['guesses_count'] as int,
       playerCount = j['room']['player_count'] as int,
@@ -71,17 +77,46 @@ class OnlineState {
       guessLocked = j['guess_locked'] as bool? ?? false,
       cards = (j['cards'] as List?)
           ?.map(
-            (e) =>
-                MapEntry((e as Map)['card_id'] as String, e['text'] as String),
+            (e) => MapEntry(
+              (e as Map)['card_id'] as String,
+              Moderation.mask(e['text'] as String),
+            ),
           )
           .toList(),
       reveals = ((j['reveals'] as List?) ?? const [])
-          .map((e) => RoundResult.fromJson((e as Map).cast<String, dynamic>()))
+          .map(
+            (e) => _clean(
+              RoundResult.fromJson((e as Map).cast<String, dynamic>()),
+            ),
+          )
           .toList(),
       _endsAt = _parse(j['room']['phase_ends_at']),
       _skew =
           _parse(j['room']['server_now'])?.difference(receivedAt) ??
           Duration.zero;
+
+  static String? _maskOpt(String? v) => v == null ? null : Moderation.mask(v);
+
+  /// Sonuç kartlarında engellenen oyuncunun cevabını gizler, küfrü örter.
+  static RoundResult _clean(RoundResult r) => RoundResult(
+    roundNo: r.roundNo,
+    questionId: r.questionId,
+    cards: [
+      for (final c in r.cards)
+        RevealCard(
+          cardId: c.cardId,
+          text: Moderation.answer(c.text, authorId: c.authorId),
+          authorId: c.authorId,
+          imitatedId: c.imitatedId,
+          guesses: c.guesses,
+        ),
+    ],
+    points: r.points,
+    skipped: r.skipped,
+    isImitation: r.isImitation,
+    funnyCardId: r.funnyCardId,
+    question: _maskOpt(r.question),
+  );
 
   static DateTime? _parse(Object? v) =>
       v == null ? null : DateTime.parse(v as String).toUtc();
@@ -139,6 +174,7 @@ class OnlineService extends ChangeNotifier {
 
   static Future<OnlineService> connect() async {
     await OnlineInit.ensure();
+    await Moderation.load();
     final client = Supabase.instance.client;
     if (client.auth.currentSession == null) {
       await client.auth.signInAnonymously();
@@ -159,7 +195,14 @@ class OnlineService extends ChangeNotifier {
     return r == null ? null : (r as Map).cast<String, dynamic>();
   }
 
+  static void _guard(String text) {
+    if (Moderation.isOffensive(text)) {
+      throw OnlineException(Moderation.offensiveMessage);
+    }
+  }
+
   Future<String> createRoom(String nickname) async {
+    _guard(nickname);
     final r = await _rpc<Map<String, dynamic>>('create_room', {
       'p_nickname': nickname,
     });
@@ -167,6 +210,7 @@ class OnlineService extends ChangeNotifier {
   }
 
   Future<String> joinRoom(String code, String nickname) async {
+    _guard(nickname);
     final r = await _rpc<Map<String, dynamic>>('join_room', {
       'p_code': code,
       'p_nickname': nickname,
@@ -220,7 +264,7 @@ class OnlineService extends ChangeNotifier {
           callback: (p) {
             final e = p['emoji'] as String?;
             if (e != null && _reactionEmojis.contains(e)) {
-              reactions.add((p['from'] as String? ?? '', e));
+              reactions.add((Moderation.mask(p['from'] as String? ?? ''), e));
             }
           },
         )
@@ -282,8 +326,11 @@ class OnlineService extends ChangeNotifier {
     await _rpc<dynamic>('leave_room', {'p_room': room});
   }
 
-  Future<void> submitAnswer(String text) =>
-      _act('submit_answer', {'p_round': state!.roundNo, 'p_text': text});
+  Future<void> submitAnswer(String text) async {
+    _guard(text);
+    await _act('submit_answer', {'p_round': state!.roundNo, 'p_text': text});
+  }
+
   Future<void> submitGuesses(Map<String, String> g) => _act('submit_guesses', {
     'p_round': state!.roundNo,
     'p_guesses': [
@@ -300,8 +347,22 @@ class OnlineService extends ChangeNotifier {
       _act('vote_funny', {'p_round': state!.roundNo, 'p_card': cardId});
   Future<void> kick(String userId) => _act('kick_player', {'p_user': userId});
   Future<void> rematch() => _act('rematch', {});
-  Future<void> setCustom(List<String> list) =>
-      _act('set_room_custom', {'p_list': list});
+  Future<void> setCustom(List<String> list) async {
+    list.forEach(_guard);
+    await _act('set_room_custom', {'p_list': list});
+  }
+
+  /// Oyuncuyu şikâyet eder. Sunucu, o oyuncunun bu odadaki takma adını ve
+  /// cevaplarını şikâyet kaydına kopyalar (incelemek için).
+  Future<void> report(String userId, String reason) async {
+    final room = state?.roomId;
+    if (room == null) return;
+    await _rpc<dynamic>('report_player', {
+      'p_room': room,
+      'p_user': userId,
+      'p_reason': reason,
+    });
+  }
 
   /// Sunucudaki tüm izlerimi siler ve anonim oturumu kapatır.
   Future<void> deleteMyData() async {

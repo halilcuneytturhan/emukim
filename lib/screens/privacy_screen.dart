@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../online/moderation.dart';
 import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/surfaces.dart';
@@ -14,6 +15,8 @@ const kLocalDataKeys = [
   'emukim.nickname',
   'emukim.offline.v1',
   'emukim.sound',
+  'emukim.blocked_users',
+  'emukim.online_terms_v1',
 ];
 
 class PrivacyScreen extends StatefulWidget {
@@ -59,6 +62,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     for (final k in kLocalDataKeys) {
       await prefs.remove(k);
     }
+    await Moderation.unblockAll();
     if (mounted) {
       showEmuSnack(context, 'Bu telefondaki EmuKim verileri silindi.');
     }
