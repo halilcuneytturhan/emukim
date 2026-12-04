@@ -48,7 +48,7 @@ NASIL OYNANIR
 • Ses, titreşim ve konfeti (istersen kapat)
 
 GİZLİLİK
-Hesap yok, reklam yok, takip yok. Tek telefonda her şey cihazında kalır. Online modda e-posta ya da telefon numarası istenmez; odalar 24 saat sonra kendiliğinden silinir. Uygunsuz içerik filtrelenir, oyuncuları şikâyet edebilir veya engelleyebilirsin.
+Hesap gerekmez. Tek telefonda her şey cihazında kalır. Online modda e-posta ya da telefon numarası istenmez; odalar 24 saat sonra kendiliğinden silinir. Uygunsuz içerik filtrelenir, oyuncuları şikâyet edebilir veya engelleyebilirsin.
 
 Arkadaşların seni ne kadar tanıyor? Bir tur oyna, gör.
 ```
