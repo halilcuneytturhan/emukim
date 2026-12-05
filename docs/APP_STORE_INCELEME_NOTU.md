@@ -8,7 +8,7 @@ Attachment olarak 2-3 dakikalık ekran kaydı eklenir (bkz. en alttaki liste). K
 ---
 
 ```
-EmuKim is an original Turkish party card game ("Bunu kim yazdı?" = "Who wrote this?"). No account, no sign-in, no ads, no in-app purchases, no paid content, no tracking. The attached screen recording was captured on a physical iPhone running the latest iOS and starts at app launch.
+EmuKim is an original Turkish party card game ("Bunu kim yazdı?" = "Who wrote this?"). No account, no sign-in, no ads, no in-app purchases, no paid content, no tracking. Everything except online play can be fully tested on a single device without internet; see section 2.
 
 1) PURPOSE AND AUDIENCE
 A social guessing game for groups of 3-6 friends or family members (general audience, Turkish speakers). Everyone answers the same everyday situation card (for example "Your friend has been 'typing...' for three hours. What do you write?"), the answers are shuffled, and players guess who wrote which answer. It turns a get-together into a game about how well friends know each other. The concept, 150 situation cards, artwork and code are our own work.
@@ -20,7 +20,7 @@ A social guessing game for groups of 3-6 friends or family members (general audi
 This mode covers all game features without internet.
 
 3) ONLINE MODE ("Online oyna")
-Each player joins a private room on their own phone with a 6-digit code or an invite link. The app signs in anonymously; no email, phone number or real name is collected. A full online match needs 3 phones, so it is shown in the attached recording; on a single device a room can be created and the lobby, room code and invite sharing can be seen.
+Each player joins a private room on their own phone with a 6-digit code or an invite link. The app signs in anonymously; no email, phone number or real name is collected. A full online match needs 3 phones. On a single device a room can be created and the online rules dialog, the lobby, the room code, invite sharing and the report/block (flag) menu can be seen. We can provide a screen recording of a full online match on request.
 
 4) USER-GENERATED CONTENT SAFEGUARDS
 Nicknames, answers and custom cards in online rooms are visible only to players in the same private room.
