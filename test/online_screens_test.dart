@@ -1,7 +1,9 @@
 import 'package:emukim/feedback/sfx.dart';
+import 'package:emukim/online/face_nick.dart';
 import 'package:emukim/online/online_service.dart';
 import 'package:emukim/screens/online_screens.dart';
 import 'package:emukim/theme/palette.dart';
+import 'package:emukim/widgets/faces.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,6 +101,45 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     expect(t.takeException(), isNull);
   }
+
+  test('hayvan takma adın başında taşınır, çakışınca boştaki verilir', () {
+    final nick = FaceNick.encode(6, 'Ece');
+    expect(nick, '🐶 Ece');
+    expect(FaceNick.decode(nick), (6, 'Ece'));
+    expect(FaceNick.decode('Ece'), (null, 'Ece'));
+    expect(FaceNick.emojis.length, kFaceNames.length);
+    for (final e in FaceNick.emojis) {
+      expect(e.runes.length, 1, reason: 'sunucu sınırı 20 karakter');
+    }
+    final json = room('lobby', players: 4);
+    final players = json['players'] as List;
+    for (final (i, n) in ['🐶 Ece', '🐶 Can', 'Deniz', '🐱 Ali'].indexed) {
+      (players[i] as Map)['nickname'] = n;
+    }
+    final s = OnlineState.fromJson(json, receivedAt: DateTime.now().toUtc());
+    expect(s.names.values, ['Ece', 'Can', 'Deniz', 'Ali']);
+    expect(s.faces, {'u0': 6, 'u1': 1, 'u2': 2, 'u3': 0});
+  });
+
+  testWidgets('hayvan seçici: yerleşmeden değişen seçim görünür olur', (
+    t,
+  ) async {
+    Widget app(int v) => MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 300,
+            child: FacePicker(value: v, onChanged: (_) {}),
+          ),
+        ),
+      ),
+    );
+    await t.pumpWidget(app(0), phase: EnginePhase.build);
+    await t.pumpWidget(app(9));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.bySemanticsLabel('Penguen'), findsOneWidget);
+  });
 
   testWidgets('lobi: kendiliğinden hazır olunur, 3 kişiyle başlar', (t) async {
     final svc = await pump(t);

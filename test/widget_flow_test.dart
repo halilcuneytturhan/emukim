@@ -21,14 +21,25 @@ Future<void> tapText(WidgetTester t, String text) async {
   await t.pumpAndSettle();
 }
 
+/// Oyna'ya basar, sorulan isimleri yazar.
+Future<void> play(WidgetTester t, List<String> names) async {
+  await tapText(t, 'Oyna');
+  for (final (i, n) in names.indexed) {
+    expect(find.text('${i + 1}. oyuncu'), findsOneWidget);
+    await t.enterText(find.byType(TextField), n);
+    await t.pumpAndSettle();
+    await tapText(t, i + 1 < names.length ? 'Sıradaki' : 'Başla');
+  }
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('ana ekran: oyuncular ve OYNA (küçük telefon)', (t) async {
     await pumpApp(t, const Size(320, 568));
-    for (final n in ['Kedi', 'Tilki', 'Panda', 'Oyna', 'Online oyna']) {
-      expect(find.text(n), findsOneWidget);
-    }
+    expect(find.text('İsim yaz'), findsNWidgets(3));
+    expect(find.text('Oyna'), findsOneWidget);
+    expect(find.text('Online oyna'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -40,31 +51,55 @@ void main() {
 
   testWidgets('isim yazılır, aynı isim alınamaz, oyuncu çıkarılır', (t) async {
     await pumpApp(t, const Size(360, 740));
-    await tapText(t, 'Kedi');
+    await tapText(t, 'İsim yaz');
     await t.enterText(find.byType(TextField), 'tilki');
     await t.pumpAndSettle();
     expect(find.text('Bu isim alınmış'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'Ece');
     await t.pumpAndSettle();
     expect(find.text('Oyundan çıkar'), findsNothing, reason: 'en az 3 kişi');
+    // başkasının hayvanı seçilemez, boştaki seçilir
+    await t.tap(find.bySemanticsLabel('Tilki'), warnIfMissed: false);
+    await t.tap(find.bySemanticsLabel('Kurbağa'));
+    await t.pumpAndSettle();
     await tapText(t, 'Tamam');
     expect(find.text('Ece'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Oyuncu ekle'));
     await t.pumpAndSettle();
-    await tapText(t, 'Kurbağa');
+    await t.tap(find.text('İsim yaz').last);
+    await t.pumpAndSettle();
     await tapText(t, 'Oyundan çıkar');
-    expect(find.text('Kurbağa'), findsNothing);
+    expect(find.text('İsim yaz'), findsNWidgets(2));
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('emukim.players'), [
-      '0|Ece',
+      '3|Ece',
       '1|Tilki',
       '2|Panda',
     ]);
   });
 
+  testWidgets('isimler bir kez sorulur; isimsiz de oynanır', (t) async {
+    await pumpApp(t, const Size(360, 740));
+    await play(t, ['Ece', 'Can', 'Deniz']);
+    // ilk sıra rastgele birine gelir
+    expect(
+      find.textContaining(RegExp("^(Ece'ye|Can'a|Deniz'e) ver\$")),
+      findsOneWidget,
+    );
+    await t.tap(find.byTooltip('Kapat'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Çık');
+    for (final n in ['Ece', 'Can', 'Deniz']) {
+      expect(find.text(n), findsOneWidget);
+    }
+    await tapText(t, 'Yeni oyun');
+    expect(find.text('Telefonu'), findsOneWidget);
+  });
+
   testWidgets('yarım kalan oyuna devam edilir', (t) async {
     await pumpApp(t, const Size(320, 568));
     await tapText(t, 'Oyna');
+    await tapText(t, 'İsimsiz oyna');
     await t.tap(find.byTooltip('Kapat'));
     await t.pumpAndSettle();
     await tapText(t, 'Çık');
@@ -77,7 +112,7 @@ void main() {
   for (final size in const [Size(320, 568), Size(360, 740)]) {
     testWidgets('OYNA ile baştan sona maç ($size)', (t) async {
       await pumpApp(t, size);
-      await tapText(t, 'Oyna');
+      await play(t, ['Ece', 'Can', 'Muhammed Abdurrahman']);
       OfflineMatch match() =>
           t.widget<OfflineGameScreen>(find.byType(OfflineGameScreen)).match;
 

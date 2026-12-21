@@ -6,6 +6,8 @@
 - Açılış EmuAstro ile aynı dilde: EMU → yay → KİM, arkada "?" ve yazıyor balonlu çark.
 - Görünüm: karakterler, soru işareti ve taç Blender render'ı (`tool/render_faces.py` → `assets/faces/*.webp`), logodaki hamur
   dokusunda; lacivert gradyan zemin, cam yüzeyler, krem ana düğme ve mesaj balonu. Pano: `docs/ekranlar/00_pano.png`.
+- İsimler: oyuncu adı her ekranda krem etikette. 12 hayvan var, herkes kendininkini seçer. Online'da hayvan,
+  takma adın başında emoji olarak gider ("🦊 Ece", `lib/online/face_nick.dart`); sunucuda değişiklik yok.
 - **Mağazaya göndermeden önce:** yeni build al, build numarasını yükselt; App Store Connect'teki build 2,
   7 ekran görüntüsü (`store_assets/`), Description ve Notes eski tasarımı anlatıyor. Güncel metinler `docs/` altında;
   ekran görüntüleri yeniden çekilecek.

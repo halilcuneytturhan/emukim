@@ -184,6 +184,53 @@ class TopBar extends StatelessWidget {
   }
 }
 
+/// Boş yer: "+" ile oyuncu ekle ya da arkadaş çağır.
+class AddTile extends StatelessWidget {
+  const AddTile({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: Pressable(
+      onTap: onTap,
+      child: Container(
+        decoration: glass(radius: 30, alpha: 0.04),
+        padding: const EdgeInsets.all(8),
+        alignment: Alignment.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: glass(radius: 28, alpha: 0.10),
+                child: const Icon(
+                  Icons.add_rounded,
+                  size: 28,
+                  color: EmuColors.play,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: EmuColors.inkSoft,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// "Telefonu Ece'ye ver" kapalı devir ekranı.
 class HandoffView extends StatelessWidget {
   const HandoffView({
@@ -209,9 +256,18 @@ class HandoffView extends StatelessWidget {
         children: [
           Expanded(child: FaceTile(face: face)),
           const SizedBox(height: 18),
+          const SizedBox(
+            height: 28,
+            child: AutoText(
+              'Telefonu',
+              max: 19,
+              weight: FontWeight.w500,
+              color: EmuColors.inkSoft,
+            ),
+          ),
           SizedBox(
-            height: 84,
-            child: AutoText('Telefonu\n${dativeName(name)} ver', max: 32),
+            height: 60,
+            child: AutoText('${dativeName(name)} ver', max: 42),
           ),
         ],
       ),

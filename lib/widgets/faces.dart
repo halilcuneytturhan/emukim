@@ -6,8 +6,34 @@ import '../theme/palette.dart';
 
 /// Oyuncuların karakterleri (özgün 3B çizim, assets/faces; kaynak:
 /// tool/render_faces.py).
-const kFaceNames = ['Kedi', 'Tilki', 'Panda', 'Kurbağa', 'Tavşan', 'Ayı'];
-const _files = ['kedi', 'tilki', 'panda', 'kurbaga', 'tavsan', 'ayi'];
+const kFaceNames = [
+  'Kedi',
+  'Tilki',
+  'Panda',
+  'Kurbağa',
+  'Tavşan',
+  'Ayı',
+  'Köpek',
+  'Aslan',
+  'Koala',
+  'Penguen',
+  'Maymun',
+  'Baykuş',
+];
+const _files = [
+  'kedi',
+  'tilki',
+  'panda',
+  'kurbaga',
+  'tavsan',
+  'ayi',
+  'kopek',
+  'aslan',
+  'koala',
+  'penguen',
+  'maymun',
+  'baykus',
+];
 const _hues = [
   Color(0xFF7A66C4),
   Color(0xFF3E8F8C),
@@ -15,6 +41,12 @@ const _hues = [
   Color(0xFFC79A48),
   Color(0xFF9C86E0),
   Color(0xFF4F75BA),
+  Color(0xFFB9554C),
+  Color(0xFF4A8F7C),
+  Color(0xFFCF9149),
+  Color(0xFF6FA3D0),
+  Color(0xFF6B9C5A),
+  Color(0xFF6466B0),
 ];
 
 /// Resimlerin en/boy oranı.
@@ -76,9 +108,13 @@ class FaceTile extends StatelessWidget {
     this.onTap,
     this.dim = false,
     this.badge,
+    this.unnamed = false,
   });
   final int face;
   final String? name;
+
+  /// Henüz isim yazılmamış: krem etiket yerine kalemli, soluk etiket.
+  final bool unnamed;
 
   /// İsmin altındaki kısa bilgi (puan).
   final String? note;
@@ -100,12 +136,17 @@ class FaceTile extends StatelessWidget {
             final w = c.maxWidth, h = c.maxHeight;
             // dar ve uzun karoda karakter biraz büyür, omuzları kırpılır
             final fit = w / _ratio;
-            final ih = min(h * 0.96, max(fit, min(h * 0.80, fit * 1.28)));
+            // isim etiketi yüzü kapatmasın diye karakter biraz yukarıda
+            final lift = name == null ? 0.0 : min(26.0, h * 0.10);
+            final ih = min(
+              h * 0.96 - lift,
+              max(fit, min(h * 0.80, fit * 1.28)),
+            );
             return Container(
               decoration: _tone(
                 face,
                 // ışık başın tam arkasında
-                center: Alignment(0, 1 - 2 * min(1, ih * 0.58 / h)),
+                center: Alignment(0, 1 - 2 * min(1, (ih * 0.58 + lift) / h)),
                 glow: max(w, ih) * 0.75 / min(w, h),
               ),
               child: ClipRRect(
@@ -113,7 +154,7 @@ class FaceTile extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned(
-                      bottom: 0,
+                      bottom: lift,
                       left: (w - ih * _ratio) / 2,
                       width: ih * _ratio,
                       height: ih,
@@ -121,49 +162,14 @@ class FaceTile extends StatelessWidget {
                     ),
                     if (name != null)
                       Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(10, 28, 10, 11),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                EmuColors.paper.withValues(alpha: 0),
-                                EmuColors.paper.withValues(alpha: 0.82),
-                              ],
-                            ),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              children: [
-                                Text(
-                                  name!,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontSize: 19,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
-                                    color: EmuColors.ink,
-                                  ),
-                                ),
-                                if (note != null)
-                                  Text(
-                                    note!,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      height: 1.3,
-                                      fontWeight: FontWeight.w600,
-                                      color: EmuColors.play,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                        left: 7,
+                        right: 7,
+                        bottom: 7,
+                        child: NameTag(
+                          name!,
+                          note: note,
+                          unnamed: unnamed,
+                          size: min(w * 0.15, h * 0.13).clamp(15.0, 28.0),
                         ),
                       ),
                     if (badge != null)
@@ -177,6 +183,188 @@ class FaceTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Sığmazsa biraz küçülür, hâlâ sığmazsa "…" ile kısalır: hep okunur kalır.
+class ShrinkName extends StatelessWidget {
+  const ShrinkName(this.name, {super.key, required this.style});
+  final String name;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: c.maxWidth / 0.75),
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Oyuncunun adı: krem isim etiketi.
+class NameTag extends StatelessWidget {
+  const NameTag(
+    this.name, {
+    super.key,
+    this.note,
+    this.size = 19,
+    this.unnamed = false,
+  });
+  final String name;
+  final String? note;
+  final double size;
+  final bool unnamed;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = unnamed ? EmuColors.ink : EmuColors.inkDark;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: size * 0.32),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(23),
+        color: unnamed ? EmuColors.paper.withValues(alpha: 0.72) : null,
+        border: unnamed
+            ? Border.all(color: Colors.white.withValues(alpha: 0.22))
+            : null,
+        gradient: unnamed
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFF6E9), EmuColors.play],
+              ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (unnamed) ...[
+            Icon(Icons.edit_rounded, size: size * 0.8, color: EmuColors.play),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: ShrinkName(
+              name,
+              style: TextStyle(
+                fontSize: size,
+                height: 1.2,
+                fontWeight: unnamed ? FontWeight.w600 : FontWeight.w700,
+                letterSpacing: -0.3,
+                color: fg,
+              ),
+            ),
+          ),
+          if (note != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              note!,
+              style: TextStyle(
+                fontSize: size * 0.75,
+                fontWeight: FontWeight.w600,
+                color: fg.withValues(alpha: 0.6),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Yana kayan hayvan seçici.
+class FacePicker extends StatefulWidget {
+  const FacePicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.taken = const {},
+  });
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  /// Başkalarının seçtiği hayvanlar.
+  final Set<int> taken;
+  @override
+  State<FacePicker> createState() => _FacePickerState();
+}
+
+class _FacePickerState extends State<FacePicker> {
+  static const _step = 66.0;
+  late final _scroll = ScrollController(
+    initialScrollOffset: max(0, (widget.value - 2) * _step),
+  );
+
+  @override
+  void didUpdateWidget(FacePicker old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    // ölçüler ancak yerleşimden sonra bellidir
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showSelected());
+  }
+
+  void _showSelected() {
+    if (!mounted || !_scroll.hasClients) return;
+    final p = _scroll.position;
+    if (!p.hasContentDimensions) return;
+    final left = widget.value * _step;
+    if (left < p.pixels || left + _step > p.pixels + p.viewportDimension) {
+      _scroll.jumpTo(
+        (left - 2 * _step).clamp(0.0, p.maxScrollExtent).toDouble(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 64,
+    child: ListView.builder(
+      controller: _scroll,
+      scrollDirection: Axis.horizontal,
+      itemExtent: _step,
+      itemCount: kFaceNames.length,
+      itemBuilder: (context, i) {
+        final taken = widget.taken.contains(i) && i != widget.value;
+        return Semantics(
+          label: kFaceNames[i],
+          selected: i == widget.value,
+          child: Pressable(
+            onTap: taken ? null : () => widget.onChanged(i),
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    width: 2.5,
+                    color: i == widget.value
+                        ? EmuColors.play
+                        : Colors.transparent,
+                  ),
+                ),
+                child: Opacity(
+                  opacity: taken ? 0.25 : 1,
+                  child: FaceAvatar(i, size: 50),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// Kürsü: karakter, boyu puana göre yükselen sütunun üstünde durur.
@@ -233,24 +421,24 @@ class PodiumColumn extends StatelessWidget {
                     ],
                   ),
                 ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+                child: SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
                   child: Column(
                     children: [
                       Text(
                         '$points',
                         style: const TextStyle(
-                          fontSize: 38,
+                          fontSize: 36,
                           height: 1.1,
                           fontWeight: FontWeight.w700,
                           color: EmuColors.play,
                         ),
                       ),
-                      Text(
+                      ShrinkName(
                         name,
                         style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],

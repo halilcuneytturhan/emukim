@@ -1,6 +1,6 @@
 # Oyuncu karakterlerini (assets/faces) Blender ile üretir.
 #   pip install bpy pillow
-#   python tool/render_faces.py CIKTI kedi,tilki,panda,kurbaga,tavsan,ayi,soru,tac 740 900 40
+#   python tool/render_faces.py CIKTI kedi,tilki,panda,kurbaga,tavsan,ayi,kopek,aslan,koala,penguen,maymun,baykus,soru,tac 740 900 40
 # Depo kökünden çalıştırın; PNG'ler sonra webp'ye çevrilir (soru ve tac kenarları kırpılır).
 import bpy,sys,math,os
 from mathutils import Vector,Euler
@@ -131,6 +131,47 @@ def ayi():
     head(a,[ell((s*.8,.08,.72),(.34,.24,.34),a) for s in(-1,1)],(1.14,.95,.96))
     for s in(-1,1):ell((s*.81,-.1,.72),(.2,.12,.2),inn)
     ell((0,-.74,-.3),(.44,.34,.32),cr);eyes(.44,.08);stick(0,-.13,(.16,.11,.09),mat(INK,.15,0,.8),.02);smile(-.29,ink)
+def kopek():
+    a=mat('#e6c79c');dk=mat('#8a5a3c');cr=mat('#fbf1e2');ink=mat(INK,.4,0,.2);body('#b5483f')
+    head(a,[],(1.1,.95,.97))
+    for s in(-1,1):fuse([ell((s*1.0,-.08,.3),(.25,.2,.62),dk,(0,s*-14,0)),ell((s*.86,-.02,.72),(.26,.2,.24),dk)],dk)
+    stick(.44,.1,(.3,.34,.03),dk,.012)
+    ell((0,-.76,-.32),(.42,.34,.31),cr);eyes(.42,.07);stick(0,-.15,(.16,.115,.09),mat(INK,.15,0,.8),.02);smile(-.31,ink)
+    ell((0,-1.0,-.52),(.09,.06,.12),mat('#e27d8d',.35,.15,.4))
+def aslan():
+    a=mat('#eab35c');mn=mat('#a8592f');cr=mat('#fbeedd');ink=mat(INK,.4,0,.2);body('#3f7d6d')
+    n=13;fuse([ell((math.sin(i/n*2*math.pi)*1.03,.22,math.cos(i/n*2*math.pi)*.98),(.36,.36,.36),mn) for i in range(n)]+[ell((0,.3,0),(1.1,.55,1.05),mn)],mn)
+    head(a,[ell((s*.66,-.14,.76),(.22,.2,.22),a) for s in(-1,1)],(.96,.92,.9))
+    for s in(-1,1):ell((s*.66,-.3,.77),(.12,.08,.12),cr)
+    for s in(-1,1):ell((s*.16,-.82,-.32),(.23,.18,.19),cr)
+    eyes(.38,.06);stick(0,-.15,(.14,.1,.08),mat('#7a3b30',.3,0,.5),.01);smile(-.29,ink,.15,.09);cheeks(.64,-.2,'#e8935f')
+def koala():
+    a=mat('#a3a8ba');inn=mat('#ecc6cf');ink=mat(INK,.4,0,.2);body('#c98a3f')
+    head(a,[ell((s*1.0,.08,.5),(.46,.26,.45),a) for s in(-1,1)],(1.06,.95,.96))
+    for s in(-1,1):ell((s*1.03,-.12,.48),(.28,.12,.28),inn)
+    eyes(.46,.08);ell((0,-.93,-.1),(.19,.15,.29),mat('#2c2a38',.25,0,.6));smile(-.42,ink,.14,.07);cheeks(.7,-.28,'#e2a5b1')
+def penguen():
+    a=mat('#2f3b63');w=mat('#f6f2ee');o=mat('#eda04a',.4);body('#7fb0d8')
+    head(a,[ell((0,.05,.98),(.1,.1,.18),a,(0,18,0))],(1.08,.95,.97))
+    fuse([ell((s*.36,-.3,-.02),(.5,.66,.56),w) for s in(-1,1)]+[ell((0,-.3,-.36),(.72,.64,.44),w)],w)
+    eyes(.38,.08);fuse([ell((0,-.98,-.18),(.2,.2,.1),o),ell((0,-.95,-.26),(.14,.14,.07),o)],o,.02,6);cheeks(.6,-.2,'#f0a9b4')
+def maymun():
+    a=mat('#7c4f3a');f=mat('#eec39c');ink=mat(INK,.4,0,.2);body('#5b8f4c')
+    head(a,[ell((s*1.08,.08,.05),(.34,.22,.36),a) for s in(-1,1)]+[ell((0,-.05,.98),(.16,.14,.16),a)],(1.06,.95,.97))
+    for s in(-1,1):ell((s*1.1,-.1,.05),(.2,.1,.22),f)
+    fuse([ell((s*.34,-.3,.1),(.42,.66,.42),f) for s in(-1,1)]+[ell((0,-.34,-.38),(.7,.68,.4),f)],f)
+    eyes(.36,.1)
+    for s in(-1,1):stick(s*.07,-.16,(.03,.04,.02),ink)
+    line([(-.32,-.36),(-.16,-.47),(0,-.5),(.16,-.47),(.32,-.36)],ink,.026);cheeks(.6,-.22,'#e59a80')
+def baykus():
+    a=mat('#8d79b8');lt=mat('#efe3f2');o=mat('#eda04a',.4);body('#3a4f86')
+    head(a,sum([ear(s*.66,.82,.36,.6,28,a) for s in(-1,1)],[]),(1.1,.95,.97))
+    for s in(-1,1):ell((s*.4,-.46,.08),(.46,.46,.46),lt)
+    m=mat(INK,.05,0,1);h=mat('#ffffff',.2,0,0);y=mat('#f2c25e',.2,0,.6)
+    for s in(-1,1):stick(s*.4,.1,(.26,.26,.05),y,.0)
+    for s in(-1,1):stick(s*.39,.1,(.17,.18,.06),m,.0)
+    for s in(-1,1):p,n=hit(s*.39-.05,.17);ell(p,(.045,.018,.045),h)
+    ell((0,-1.0,-.16),(.12,.14,.17),o)
 def soru():
     f=bpy.data.fonts.load(os.getcwd()+'/assets/fonts/PlusJakartaSans_800ExtraBold.ttf');c=bpy.data.curves.new('t','FONT');c.body='?';c.font=f;c.size=3.3;c.align_x='CENTER';c.align_y='CENTER';c.extrude=.12;c.offset=-.085;c.bevel_depth=.1;c.bevel_resolution=8
     o=bpy.data.objects.new('t',c);bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o=bpy.context.object

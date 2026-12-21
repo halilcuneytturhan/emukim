@@ -45,7 +45,7 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 
 ## Özellikler
 
-- Tek sayfalık ana ekran: oyuncuların kocaman hayvan resimleri ve **OYNA**. İsim yazmak isteğe bağlı (resme dokun), + ile 6 kişiye kadar
+- Tek sayfalık ana ekran: oyuncuların kocaman hayvan resimleri ve **OYNA**. İlk Oyna'da isimler sırayla sorulur ve hatırlanır; herkes 12 hayvandan birini seçer, + ile 6 kişiye kadar
 - Ayar yok: 3 tur, son tur Taklit ("Panda gibi yaz!"); Gece modu dışındaki tüm kartlar
 - Her ekranda tek iş: telefonu ver → yaz → resme dokunarak tahmin et → tek tek aç → puanlar
 - Konfeti, ses ve titreşim (kapatılabilir), en çok yanıltan cevabı paylaşma

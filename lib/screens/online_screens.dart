@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/rules.dart';
+import '../online/face_nick.dart';
 import '../online/invite_links.dart';
 import '../online/moderation.dart';
 import '../online/online_service.dart';
@@ -18,6 +20,7 @@ import 'final_view.dart';
 import 'offline_screens.dart' show kQuickCategories, kQuickRounds;
 
 const _nickKey = 'emukim.nickname';
+const _faceKey = 'emukim.face';
 const _termsKey = 'emukim.online_terms_v1';
 
 /// Online kullanım kuralları (App Store 1.2: uygunsuz içeriğe sıfır tolerans).
@@ -50,6 +53,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
   final _code = TextEditingController();
   OnlineService? _svc;
   Map<String, dynamic>? _active;
+  int _face = 0;
   bool _busy = false;
   String? _error;
 
@@ -62,6 +66,8 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
     _nick.text = prefs.getString(_nickKey) ?? '';
+    final face = prefs.getInt(_faceKey) ?? Random().nextInt(kFaceNames.length);
+    if (mounted) setState(() => _face = face % kFaceNames.length);
     if (widget.initialCode != null) _code.text = widget.initialCode!;
     if (!OnlineConfig.isConfigured) {
       setState(() {});
@@ -79,8 +85,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-          () =>
-              _error = 'Sunucuya bağlanılamadı. İnternetini kontrol et.\n($e)',
+          () => _error = 'Sunucuya bağlanılamadı. İnternetini kontrol et.',
         );
       }
     } finally {
@@ -140,13 +145,15 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
     final svc = _svc;
     if (svc == null) return;
     if (_nickname.isEmpty) {
-      showEmuSnack(context, 'Önce bir takma ad yaz.');
+      showEmuSnack(context, 'Önce ismini yaz.');
       return;
     }
     if (!await _ensureTerms()) return;
     setState(() => _busy = true);
     try {
-      (await SharedPreferences.getInstance()).setString(_nickKey, _nickname);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_nickKey, _nickname);
+      await prefs.setInt(_faceKey, _face);
       final roomId = await action(svc);
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -177,17 +184,39 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _nick,
-            maxLength: 20,
-            textAlign: TextAlign.center,
-            textCapitalization: TextCapitalization.words,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-            decoration: const InputDecoration(
-              hintText: 'İsmin',
-              counterText: '',
+          BigCard(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    FaceAvatar(_face, size: 84),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: TextField(
+                        controller: _nick,
+                        maxLength: FaceNick.maxLength,
+                        textCapitalization: TextCapitalization.words,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: 'İsmin',
+                          counterText: '',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                FacePicker(
+                  value: _face,
+                  onChanged: (i) => setState(() => _face = i),
+                ),
+              ],
             ),
-            onChanged: (_) => setState(() {}),
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
@@ -203,43 +232,23 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
             ),
             const SizedBox(height: 14),
           ],
-          BigCard(
-            child: Column(
-              children: [
-                const SizedBox(
-                  height: 150,
-                  width: double.infinity,
-                  child: FaceTile(face: 4),
-                ),
-                const SizedBox(height: 14),
-                EmuButton(
-                  label: 'Oda kur',
-                  busy: _busy,
-                  onPressed: _svc == null
-                      ? null
-                      : () => _go(
-                          (s) => s.createRoom(
-                            _nickname,
-                            rounds: kQuickRounds,
-                            categories: [
-                              for (final c in kQuickCategories) c.code,
-                            ],
-                          ),
-                        ),
-                ),
-              ],
-            ),
+          EmuButton(
+            label: 'Oda kur',
+            busy: _busy,
+            onPressed: _svc == null
+                ? null
+                : () => _go(
+                    (s) => s.createRoom(
+                      FaceNick.encode(_face, _nickname),
+                      rounds: kQuickRounds,
+                      categories: [for (final c in kQuickCategories) c.code],
+                    ),
+                  ),
           ),
           const SizedBox(height: 14),
           BigCard(
             child: Column(
               children: [
-                const SizedBox(
-                  height: 150,
-                  width: double.infinity,
-                  child: FaceTile(face: 1),
-                ),
-                const SizedBox(height: 14),
                 TextField(
                   controller: _code,
                   keyboardType: TextInputType.number,
@@ -253,7 +262,13 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Kod',
+                    hintText: 'Oda kodu',
+                    hintStyle: const TextStyle(
+                      fontSize: 20,
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w600,
+                      color: EmuColors.inkSoft,
+                    ),
                     counterText: '',
                     // yazı ortada kalsın diye iki yanda eşit boşluk
                     prefixIcon: const SizedBox(width: 48),
@@ -270,7 +285,12 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                   busy: _busy,
                   onPressed: _svc == null || code.length != 6
                       ? null
-                      : () => _go((s) => s.joinRoom(code, _nickname)),
+                      : () => _go(
+                          (s) => s.joinRoom(
+                            code,
+                            FaceNick.encode(_face, _nickname),
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -837,6 +857,8 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                           )
                         : null,
                   ),
+                if (s.players.length < kMaxPlayers)
+                  AddTile(label: 'Çağır', onTap: () => _invite(s)),
               ],
             ),
           ),

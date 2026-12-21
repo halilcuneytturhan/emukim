@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../game/rules.dart';
+import 'face_nick.dart';
 import 'moderation.dart';
 
 /// Herkese açık yapılandırma: derlerken --dart-define ile verilir.
@@ -31,14 +32,18 @@ class OnlinePlayer {
     : id = j['user_id'] as String,
       nickname = Moderation.nick(
         j['user_id'] as String,
-        j['nickname'] as String,
+        FaceNick.decode(j['nickname'] as String).$2,
       ),
+      face = FaceNick.decode(j['nickname'] as String).$1,
       seat = j['seat'] as int,
       isReady = j['is_ready'] as bool,
       score = j['score'] as int,
       online = j['online'] as bool? ?? true;
   final String id;
   final String nickname;
+
+  /// Seçtiği hayvan; eski sürümden katıldıysa null.
+  final int? face;
   final int seat;
   final bool isReady;
   final int score;
@@ -135,7 +140,27 @@ class OnlineState {
   final Duration _skew; // sunucu saati - cihaz saati
 
   bool get isHost => hostId == me;
-  Map<String, int> get faces => {for (final (i, p) in players.indexed) p.id: i};
+
+  /// Herkesin hayvanı. Aynısını seçenlerden sonra gelene boştaki verilir.
+  late final Map<String, int> faces = _faces();
+
+  Map<String, int> _faces() {
+    final out = <String, int>{};
+    for (final p in players) {
+      final f = p.face;
+      if (f != null && !out.containsValue(f)) out[p.id] = f;
+    }
+    for (final p in players) {
+      var f = 0;
+      if (out.containsKey(p.id)) continue;
+      while (out.containsValue(f)) {
+        f++;
+      }
+      out[p.id] = f;
+    }
+    return out;
+  }
+
   Map<String, String> get names => {for (final p in players) p.id: p.nickname};
 
   /// Sunucunun belirlediği bitiş zamanına kalan saniye.

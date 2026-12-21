@@ -132,9 +132,14 @@ void main() {
       await t.pumpAndSettle();
     }
     expect(t.takeException(), isNull);
-    expect(find.text('Ayı'), findsOneWidget);
+    expect(find.text('İsim yaz'), findsNWidgets(6));
     expect(find.bySemanticsLabel('Oyuncu ekle'), findsNothing);
     await t.tap(find.text('Oyna'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await t.ensureVisible(find.text('İsimsiz oyna'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('İsimsiz oyna'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     await t.tap(find.text('Benim!'));

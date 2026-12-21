@@ -7,7 +7,6 @@ import '../game/rules.dart';
 import '../online/invite_links.dart';
 import '../theme/palette.dart';
 import '../widgets/faces.dart';
-import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 import 'offline_screens.dart';
 import 'online_screens.dart';
@@ -17,8 +16,11 @@ const _playersKey = 'emukim.players';
 
 class _Person {
   _Person(this.face, this.name);
-  final int face;
+  int face;
   String name;
+
+  /// İsim yazılmadıysa hayvanın adı geçerlidir.
+  bool get unnamed => name == kFaceNames[face];
 }
 
 /// Tek sayfa: oyuncuların kocaman resimleri ve OYNA.
@@ -89,7 +91,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _load();
   }
 
+  /// İsmi olmayanlara sırayla ismini sorar, sonra oyunu başlatır.
   Future<void> _newGame() async {
+    final waiting = _people.where((p) => p.unnamed).toList();
+    for (final (i, p) in waiting.indexed) {
+      final go = await _edit(
+        p,
+        title: '${_people.indexOf(p) + 1}. oyuncu',
+        action: i + 1 < waiting.length ? 'Sıradaki' : 'Başla',
+      );
+      if (!mounted || go == null) return; // vazgeçti
+      if (go == _NameSheet.skip) break;
+    }
     final prefs = await SharedPreferences.getInstance();
     final match = OfflineMatch.create(
       [for (final p in _people) p.name],
@@ -118,27 +131,39 @@ class _HomeScreenState extends State<HomeScreen> {
     _savePeople();
   }
 
-  Future<void> _edit(_Person p) async {
-    final result = await showModalBottomSheet<String>(
+  /// İsim ve hayvan penceresi. [title] verilirse oyun başlangıcındaki sıralı
+  /// sorudur: çıkarma yerine "İsimsiz oyna" bulunur.
+  Future<String?> _edit(_Person p, {String? title, String? action}) async {
+    final result = await showModalBottomSheet<(int, String)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: EmuColors.paper,
       builder: (_) => _NameSheet(
         face: p.face,
-        name: p.name == kFaceNames[p.face] ? '' : p.name,
-        taken: (n) => _taken(n, p),
-        canRemove: _people.length > kMinPlayers,
+        name: p.unnamed ? '' : p.name,
+        title: title,
+        action: action ?? 'Tamam',
+        takenName: (n) => _taken(n, p),
+        takenFaces: {
+          for (final o in _people)
+            if (o != p) o.face,
+        },
+        canRemove: title == null && _people.length > kMinPlayers,
       ),
     );
-    if (result == null || !mounted) return;
+    if (result == null || !mounted) return null;
+    final (face, name) = result;
+    if (name == _NameSheet.skip) return name;
     setState(() {
-      if (result == _NameSheet.remove) {
+      if (name == _NameSheet.remove) {
         _people.remove(p);
-      } else if (result.isNotEmpty) {
-        p.name = result;
+      } else {
+        p.name = name.isEmpty ? kFaceNames[face] : name;
+        p.face = face;
       }
     });
     _savePeople();
+    return name;
   }
 
   @override
@@ -215,20 +240,15 @@ class _HomeScreenState extends State<HomeScreen> {
               columns: _people.length > 4 ? 3 : 2,
               children: [
                 for (final p in _people)
-                  FaceTile(face: p.face, name: p.name, onTap: () => _edit(p)),
-                if (_people.length < kMaxPlayers) _AddTile(onTap: _add),
+                  FaceTile(
+                    face: p.face,
+                    name: p.unnamed ? 'İsim yaz' : p.name,
+                    unnamed: p.unnamed,
+                    onTap: () => _edit(p),
+                  ),
+                if (_people.length < kMaxPlayers)
+                  AddTile(label: 'Oyuncu ekle', onTap: _add),
               ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          const SizedBox(
-            height: 26,
-            child: AutoText(
-              'İsmini yazmak için resmine dokun',
-              max: 14,
-              min: 11,
-              weight: FontWeight.w500,
-              color: EmuColors.inkSoft,
             ),
           ),
         ],
@@ -237,42 +257,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _AddTile extends StatelessWidget {
-  const _AddTile({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Oyuncu ekle',
-    excludeSemantics: true,
-    child: Pressable(
-      onTap: onTap,
-      child: Container(
-        decoration: glass(radius: 30, alpha: 0.04),
-        alignment: Alignment.center,
-        child: Container(
-          width: 56,
-          height: 56,
-          decoration: glass(radius: 28, alpha: 0.10),
-          child: const Icon(Icons.add_rounded, size: 28, color: EmuColors.play),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Resme dokununca: isim yaz ya da oyuncuyu çıkar.
+/// İsim yaz, hayvanını seç.
 class _NameSheet extends StatefulWidget {
   const _NameSheet({
     required this.face,
     required this.name,
-    required this.taken,
+    required this.title,
+    required this.action,
+    required this.takenName,
+    required this.takenFaces,
     required this.canRemove,
   });
   static const remove = '\u0000';
+  static const skip = '\u0001';
   final int face;
   final String name;
-  final bool Function(String) taken;
+  final String? title;
+  final String action;
+  final bool Function(String) takenName;
+  final Set<int> takenFaces;
   final bool canRemove;
   @override
   State<_NameSheet> createState() => _NameSheetState();
@@ -280,6 +283,7 @@ class _NameSheet extends StatefulWidget {
 
 class _NameSheetState extends State<_NameSheet> {
   late final _c = TextEditingController(text: widget.name);
+  late int _face = widget.face;
 
   @override
   void dispose() {
@@ -287,55 +291,92 @@ class _NameSheetState extends State<_NameSheet> {
     super.dispose();
   }
 
+  void _pop(String name) => Navigator.pop(context, (_face, name));
+
+  String get _name => _c.text.trim();
+
+  /// Sıralı soruda isim şart (ya da "İsimsiz oyna").
+  bool get _valid =>
+      !widget.takenName(_name) && (widget.title == null || _name.isNotEmpty);
+
   void _ok() {
-    final t = _c.text.trim();
-    if (!widget.taken(t)) Navigator.pop(context, t);
+    if (_valid) _pop(_name);
   }
 
   @override
   Widget build(BuildContext context) {
-    final taken = widget.taken(_c.text.trim());
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 180,
-                width: 160,
-                child: FaceTile(face: widget.face),
+              Row(
+                children: [
+                  FaceAvatar(_face, size: 84),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.title != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 6),
+                            child: Text(
+                              widget.title!,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: EmuColors.inkSoft,
+                              ),
+                            ),
+                          ),
+                        TextField(
+                          controller: _c,
+                          autofocus: true,
+                          maxLength: 20,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.done,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                          onEditingComplete: _ok,
+                          decoration: InputDecoration(
+                            hintText: 'İsmin',
+                            counterText: '',
+                            errorText: widget.takenName(_name)
+                                ? 'Bu isim alınmış'
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
-              TextField(
-                controller: _c,
-                autofocus: true,
-                maxLength: 20,
-                textAlign: TextAlign.center,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _ok(),
-                decoration: InputDecoration(
-                  hintText: 'İsmin',
-                  counterText: '',
-                  errorText: taken ? 'Bu isim alınmış' : null,
-                ),
+              FacePicker(
+                value: _face,
+                taken: widget.takenFaces,
+                onChanged: (i) => setState(() => _face = i),
               ),
               const SizedBox(height: 14),
-              EmuButton(label: 'Tamam', onPressed: taken ? null : _ok),
-              if (widget.canRemove)
+              EmuButton(label: widget.action, onPressed: _valid ? _ok : null),
+              if (widget.canRemove || widget.title != null)
                 TextButton(
-                  onPressed: () => Navigator.pop(context, _NameSheet.remove),
-                  child: const Text(
-                    'Oyundan çıkar',
-                    style: TextStyle(fontSize: 17, color: EmuColors.inkSoft),
+                  onPressed: () => _pop(
+                    widget.canRemove ? _NameSheet.remove : _NameSheet.skip,
+                  ),
+                  child: Text(
+                    widget.canRemove ? 'Oyundan çıkar' : 'İsimsiz oyna',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: EmuColors.inkSoft,
+                    ),
                   ),
                 ),
             ],

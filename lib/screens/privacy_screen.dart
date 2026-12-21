@@ -15,6 +15,7 @@ const kLocalDataKeys = [
   'emukim.history.v1',
   'emukim.lastNames',
   'emukim.nickname',
+  'emukim.face',
   'emukim.offline.v1',
   'emukim.sound',
   'emukim.blocked_users',

@@ -426,7 +426,7 @@ class _RevealStepperState extends State<RevealStepper> {
         const SizedBox(height: 10),
         // kim bildi, kim bilemedi
         SizedBox(
-          height: 66,
+          height: 80,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -458,24 +458,46 @@ class _Verdict extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: '$name ${right ? 'bildi' : 'bilemedi'}',
-    child: FittedBox(
-      child: FaceAvatar(
-        face,
-        size: 54,
-        badge: Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: right ? const Color(0xFF3DA47A) : const Color(0xFFC4566B),
-            shape: BoxShape.circle,
-            border: Border.all(color: EmuColors.paper, width: 2),
-          ),
-          child: Icon(
-            right ? Icons.check_rounded : Icons.close_rounded,
-            size: 14,
-            color: Colors.white,
+    excludeSemantics: true,
+    child: Column(
+      children: [
+        Expanded(
+          child: FittedBox(
+            child: FaceAvatar(
+              face,
+              size: 54,
+              badge: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: right
+                      ? const Color(0xFF3DA47A)
+                      : const Color(0xFFC4566B),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: EmuColors.paper, width: 2),
+                ),
+                child: Icon(
+                  right ? Icons.check_rounded : Icons.close_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.2),
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     ),
   );
 }
