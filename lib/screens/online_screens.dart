@@ -12,6 +12,7 @@ import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/faces.dart';
+import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 import 'final_view.dart';
 import 'offline_screens.dart' show kQuickCategories, kQuickRounds;
@@ -197,21 +198,22 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
           if (_active != null) ...[
             EmuButton(
               label: 'Odana dön',
-              color: EmuColors.mint,
               busy: _busy,
               onPressed: () => _go((s) async => _active!['room_id'] as String),
             ),
             const SizedBox(height: 14),
           ],
           BigCard(
-            color: faceColor(4),
             child: Column(
               children: [
-                const SizedBox(height: 130, child: FaceImage(4)),
-                const SizedBox(height: 12),
+                const SizedBox(
+                  height: 150,
+                  width: double.infinity,
+                  child: FaceTile(face: 4),
+                ),
+                const SizedBox(height: 14),
                 EmuButton(
                   label: 'Oda kur',
-                  color: EmuColors.play,
                   busy: _busy,
                   onPressed: _svc == null
                       ? null
@@ -230,11 +232,14 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
           ),
           const SizedBox(height: 14),
           BigCard(
-            color: faceColor(1),
             child: Column(
               children: [
-                const SizedBox(height: 130, child: FaceImage(1)),
-                const SizedBox(height: 12),
+                const SizedBox(
+                  height: 150,
+                  width: double.infinity,
+                  child: FaceTile(face: 1),
+                ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _code,
                   keyboardType: TextInputType.number,
@@ -262,7 +267,6 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                 const SizedBox(height: 12),
                 EmuButton(
                   label: 'Katıl',
-                  color: EmuColors.play,
                   busy: _busy,
                   onPressed: _svc == null || code.length != 6
                       ? null
@@ -285,11 +289,7 @@ class _NotConfigured extends StatelessWidget {
     return EmuPage(
       header: TopBar(onClose: onBack),
       fillMin: 300,
-      bottom: EmuButton(
-        label: 'Geri dön',
-        color: EmuColors.play,
-        onPressed: onBack,
-      ),
+      bottom: EmuButton(label: 'Geri dön', onPressed: onBack),
       child: const Column(
         children: [
           Expanded(flex: 3, child: FaceTile(face: 2)),
@@ -699,13 +699,16 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                   label: s.roundNo >= s.roundCount
                       ? 'Kim kazandı?'
                       : 'Sonraki tur',
-                  color: EmuColors.play,
                   busy: _busy,
                   onPressed: () => _do(svc.nextRound),
                 )
               : const SizedBox(
                   height: 50,
-                  child: AutoText('Birazdan devam…', max: 24),
+                  child: AutoText(
+                    'Birazdan devam…',
+                    max: 19,
+                    color: EmuColors.inkSoft,
+                  ),
                 ),
         );
       case 'finished':
@@ -754,20 +757,21 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
       fillMin: 430,
       bottom: s.isHost
           ? EmuButton(
-              label: canStart ? 'BAŞLA' : 'En az 3 kişi',
-              big: true,
-              color: EmuColors.play,
+              label: canStart ? 'Başla' : 'En az 3 kişi',
               busy: _busy,
               onPressed: canStart ? () => _do(svc.start) : null,
             )
           : const SizedBox(
               height: 60,
-              child: AutoText('Birazdan başlıyor…', max: 26),
+              child: AutoText(
+                'Birazdan başlıyor…',
+                max: 19,
+                color: EmuColors.inkSoft,
+              ),
             ),
       child: Column(
         children: [
           BigCard(
-            color: EmuColors.purple,
             child: Column(
               children: [
                 Semantics(
@@ -782,7 +786,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                       child: Text(
                         s.code,
                         style: const TextStyle(
-                          fontSize: 60,
+                          fontSize: 50,
                           height: 1.1,
                           letterSpacing: 6,
                           fontWeight: FontWeight.w800,
@@ -795,7 +799,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                 const SizedBox(height: 10),
                 EmuButton(
                   label: 'Arkadaşını çağır',
-                  color: EmuColors.ink,
+                  secondary: true,
                   onPressed: () => _invite(s),
                 ),
               ],
@@ -804,7 +808,6 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           const SizedBox(height: 12),
           Expanded(
             child: FillGrid(
-              columns: s.players.length == 1 ? 1 : 2,
               children: [
                 for (final p in s.players)
                   FaceTile(
@@ -815,9 +818,21 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                         ? IconButton(
                             tooltip: '${p.nickname} adlı oyuncuyu çıkar',
                             onPressed: () => _confirmKick(p),
+                            iconSize: 15,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 28,
+                              height: 28,
+                            ),
+                            padding: EdgeInsets.zero,
+                            style: IconButton.styleFrom(
+                              backgroundColor: EmuColors.paper.withValues(
+                                alpha: 0.55,
+                              ),
+                            ),
                             icon: const Icon(
                               Icons.close_rounded,
-                              color: EmuColors.inkDark,
+                              color: EmuColors.ink,
                             ),
                           )
                         : null,
@@ -877,17 +892,7 @@ class ReactionBar extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: EmuColors.surface,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: EmuColors.ink.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: glass(radius: 30),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [

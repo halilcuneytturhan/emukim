@@ -14,7 +14,7 @@ EmuKim is an original Turkish party card game ("Bunu kim yazdı?" = "Who wrote t
 A social guessing game for groups of 3-6 friends or family members (general audience, Turkish speakers). Everyone answers the same everyday situation card (for example "Your friend has been 'typing...' for three hours. What do you write?"), the answers are shuffled, and players guess who wrote which answer. It turns a get-together into a game about how well friends know each other. The concept, 150 situation cards, artwork and code are our own work.
 
 2) HOW TO TEST (no login needed, works offline on one device)
-- Tap the yellow "OYNA" (Play) button. Three players are ready by default (Cat, Fox, Panda); tapping a picture lets you type a name. One tester can play all players by passing the phone to themselves.
+- Tap the "Oyna" (Play) button. Three players are ready by default (Cat, Fox, Panda); tapping a picture lets you type a name. One tester can play all players by passing the phone to themselves.
 - Each player taps "Benim!" (It's me), writes an answer and taps "Gönder" (Send). Then each player taps the picture of who they think wrote each answer. Results and scores follow; in the last of 3 rounds each player secretly imitates another player.
 This mode covers all game features without internet.
 
@@ -37,7 +37,7 @@ Supabase (database, anonymous authentication and realtime) is used only for onli
 None. The app works the same in every region where it is available. The app is in Turkish.
 
 7) REGULATED CONTENT AND LICENSES
-The app does not operate in a regulated industry. All cards and artwork are original. Fonts: Plus Jakarta Sans and IBM Plex Mono (SIL Open Font License 1.1). Sound effects are our own.
+The app does not operate in a regulated industry. All cards and artwork are original. Fonts: Plus Jakarta Sans (SIL Open Font License 1.1). Sound effects are our own.
 
 DATA AND PRIVACY
 Offline mode stores everything only on the device. Home screen > shield icon at the top right ("Gizlilik ve veriler", Privacy and data) offers "Bu telefondaki verileri sil" (delete data on this phone) and "Online verilerimi sil" (delete my online data, including the anonymous account). Privacy policy: https://halilcuneytturhan.github.io/emukim/privacy.html
@@ -56,7 +56,7 @@ iPhone'da Denetim Merkezi → Ekran Kaydı. Uygulamayı silip yeniden kur, ilk
 açılıştan başla. Ses gerekmez.
 
 1. Açılış → Ana ekran.
-2. OYNA → bir tur yaz, tahmin et, sonuçları göster.
+2. Oyna → bir tur yaz, tahmin et, sonuçları göster.
 3. Online oyna: takma ad → **kurallar penceresi** → Kabul ediyorum → oda kur.
    Diğer 2 telefonla koda katıl, maçı başlat, bir tur oyna.
 4. Bayrak simgesi → bir oyuncuyu **Şikâyet et** → sebep seç → "Şikâyetin alındı"

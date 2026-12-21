@@ -108,7 +108,7 @@ void main() {
     expect(find.text('En az 3 kişi'), findsOneWidget);
     svc.push(room('lobby'));
     await settle(t);
-    await t.tap(find.text('BAŞLA'));
+    await t.tap(find.text('Başla'));
     await settle(t);
     expect(svc.calls.last, 'start');
     expect(find.byTooltip('Oyuncuyu şikâyet et veya engelle'), findsOneWidget);

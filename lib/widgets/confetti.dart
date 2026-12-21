@@ -52,13 +52,11 @@ class _Bit {
       spin = (r.nextDouble() - 0.5) * 14,
       w = 6 + r.nextDouble() * 6,
       color = const [
-        EmuColors.purple,
+        EmuColors.play,
         EmuColors.lavender,
-        EmuColors.gold,
-        EmuColors.rose,
-        EmuColors.emerald,
-        EmuColors.coral,
-      ][r.nextInt(6)];
+        EmuColors.roseLight,
+        EmuColors.goldLight,
+      ][r.nextInt(4)];
   final double x, delay, speed, drift, spin, w;
   final Color color;
 }

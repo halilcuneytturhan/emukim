@@ -8,6 +8,7 @@ import '../feedback/sfx.dart';
 import '../game/rules.dart';
 import '../theme/palette.dart';
 import 'faces.dart';
+import 'surfaces.dart';
 import 'ui.dart';
 
 /// Cevap yazma: üstte kocaman soru, altta yazı alanı, tek düğme.
@@ -53,7 +54,6 @@ class _AnswerComposerState extends State<AnswerComposer> {
       fillMin: target == null ? 270 : 380,
       bottom: EmuButton(
         label: 'Gönder',
-        color: EmuColors.play,
         busy: widget.busy,
         onPressed: text.isEmpty
             ? null
@@ -67,24 +67,18 @@ class _AnswerComposerState extends State<AnswerComposer> {
         children: [
           if (target != null) ...[
             Container(
-              height: 104,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: faceColor(widget.targetFace),
-                borderRadius: BorderRadius.circular(28),
-              ),
+              height: 88,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: glass(),
               child: Row(
                 children: [
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: FaceImage(widget.targetFace),
-                  ),
-                  const SizedBox(width: 8),
+                  FaceAvatar(widget.targetFace, size: 62),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: AutoText(
                       '$target gibi yaz!',
-                      max: 30,
-                      color: EmuColors.inkDark,
+                      max: 24,
+                      color: EmuColors.play,
                     ),
                   ),
                 ],
@@ -94,8 +88,7 @@ class _AnswerComposerState extends State<AnswerComposer> {
           ],
           Expanded(
             child: BigCard(
-              color: EmuColors.purple,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               child: AutoText(widget.question),
             ),
           ),
@@ -111,7 +104,7 @@ class _AnswerComposerState extends State<AnswerComposer> {
               LengthLimitingTextInputFormatter(kMaxAnswerLength),
             ],
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 22, height: 1.25),
+            style: const TextStyle(fontSize: 19, height: 1.3),
             decoration: const InputDecoration(
               hintText: 'Cevabın…',
               counterText: '',
@@ -187,7 +180,6 @@ class _GuessBoardState extends State<GuessBoard> {
       bottom: _done
           ? EmuButton(
               label: cards.isEmpty ? 'Devam' : 'Tekrar gönder',
-              color: EmuColors.play,
               busy: widget.busy,
               onPressed: _send,
             )
@@ -204,10 +196,9 @@ class _GuessBoardState extends State<GuessBoard> {
                       scale: Tween(begin: 0.9, end: 1.0).animate(a),
                       child: FadeTransition(opacity: a, child: child),
                     ),
-                    child: BigCard(
+                    child: AnswerBubble(
                       key: ValueKey(cards[i].id),
-                      color: EmuColors.purple,
-                      child: AutoText('“${cards[i].text}”'),
+                      child: AutoText(cards[i].text, color: EmuColors.inkDark),
                     ),
                   ),
                 ),
@@ -225,13 +216,13 @@ class _GuessBoardState extends State<GuessBoard> {
                                     setState(() => _picked.removeLast()),
                                 icon: const Icon(
                                   Icons.undo_rounded,
-                                  size: 32,
-                                  color: EmuColors.ink,
+                                  size: 26,
+                                  color: EmuColors.inkSoft,
                                 ),
                               ),
                       ),
                       const Expanded(
-                        child: AutoText('Bunu kim yazdı?', max: 28),
+                        child: AutoText('Bunu kim yazdı?', max: 22),
                       ),
                       SizedBox(
                         width: 48,
@@ -240,8 +231,8 @@ class _GuessBoardState extends State<GuessBoard> {
                           child: Text(
                             '${i + 1}/${cards.length}',
                             style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                               color: EmuColors.inkSoft,
                             ),
                           ),
@@ -358,7 +349,7 @@ class _RevealStepperState extends State<RevealStepper> {
                 child: AutoText('Az cevap geldi, puan yok.', max: 24),
               ),
             Expanded(
-              child: ScoreRows(
+              child: ScoreBoard(
                 totals: widget.totals,
                 names: widget.names,
                 faces: widget.faces,
@@ -380,16 +371,14 @@ class _RevealStepperState extends State<RevealStepper> {
             : _i + 1 < cards.length
             ? 'Sıradaki'
             : 'Puanlar',
-        color: EmuColors.play,
         onPressed: _shown ? _next : _show,
       ),
       child: Column(
         children: [
           Expanded(
             flex: 4,
-            child: BigCard(
-              color: EmuColors.purple,
-              child: AutoText('“${c.text}”'),
+            child: AnswerBubble(
+              child: AutoText(c.text, color: EmuColors.inkDark),
             ),
           ),
           const SizedBox(height: 12),
@@ -404,7 +393,8 @@ class _RevealStepperState extends State<RevealStepper> {
                   ? _author(c)
                   : BigCard(
                       key: ValueKey('gizli$_i'),
-                      child: const AutoText('?', max: 180),
+                      padding: const EdgeInsets.symmetric(vertical: 36),
+                      child: const Center(child: ClayImage.question()),
                     ),
             ),
           ),
@@ -429,8 +419,8 @@ class _RevealStepperState extends State<RevealStepper> {
             height: 40,
             child: AutoText(
               'Taklit ettiği: ${widget.names[target] ?? '?'}',
-              max: 22,
-              color: EmuColors.goldLight,
+              max: 17,
+              color: EmuColors.play,
             ),
           ),
         const SizedBox(height: 10),
@@ -468,18 +458,20 @@ class _Verdict extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: '$name ${right ? 'bildi' : 'bilemedi'}',
-    child: AspectRatio(
-      aspectRatio: 1,
-      child: FaceTile(
-        face: face,
+    child: FittedBox(
+      child: FaceAvatar(
+        face,
+        size: 54,
         badge: Container(
+          padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: right ? const Color(0xFF1FA05A) : EmuColors.coral,
+            color: right ? const Color(0xFF3DA47A) : const Color(0xFFC4566B),
             shape: BoxShape.circle,
+            border: Border.all(color: EmuColors.paper, width: 2),
           ),
           child: Icon(
             right ? Icons.check_rounded : Icons.close_rounded,
-            size: 22,
+            size: 14,
             color: Colors.white,
           ),
         ),
@@ -488,9 +480,9 @@ class _Verdict extends StatelessWidget {
   );
 }
 
-/// Puanlar: her oyuncu alanı dolduran renkli bir satır.
-class ScoreRows extends StatelessWidget {
-  const ScoreRows({
+/// Puanlar: birkaç kişiyse boyu puana göre değişen kürsü, kalabalıksa liste.
+class ScoreBoard extends StatelessWidget {
+  const ScoreBoard({
     super.key,
     required this.totals,
     required this.names,
@@ -504,46 +496,100 @@ class ScoreRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (totals.length > 4) {
+      return Center(
+        child: ScoreRows(
+          totals: totals,
+          names: names,
+          faces: faces,
+          gained: gained,
+        ),
+      );
+    }
+    final best = totals.values.fold(1, max);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, e) in totals.entries.indexed) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(
+            child: PodiumColumn(
+              face: faces[e.key] ?? 0,
+              name: names[e.key] ?? '?',
+              points: e.value,
+              share: e.value / best,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Puan listesi: portre, isim, puan.
+class ScoreRows extends StatelessWidget {
+  const ScoreRows({
+    super.key,
+    required this.totals,
+    required this.names,
+    required this.faces,
+    this.gained,
+  });
+  static const rowHeight = 64.0;
+  final Map<String, int> totals;
+  final Map<String, String> names;
+  final Map<String, int> faces;
+  final Map<String, int>? gained;
+
+  @override
+  Widget build(BuildContext context) {
     final rows = totals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    const style = TextStyle(
-      fontWeight: FontWeight.w800,
-      color: EmuColors.inkDark,
-    );
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (final r in rows)
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(
-                color: faceColor(faces[r.key] ?? 0),
-                borderRadius: BorderRadius.circular(26),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(width: 72, child: FaceImage(faces[r.key] ?? 0)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      names[r.key] ?? '?',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style.copyWith(fontSize: 24),
+          Container(
+            height: rowHeight - 8,
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(left: 7, right: 20),
+            decoration: glass(),
+            child: Row(
+              children: [
+                FaceAvatar(faces[r.key] ?? 0, size: 42),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    names[r.key] ?? '?',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if ((gained?[r.key] ?? 0) > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: Text(
-                        '+${gained![r.key]}',
-                        style: style.copyWith(fontSize: 20),
+                ),
+                if ((gained?[r.key] ?? 0) > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text(
+                      '+${gained![r.key]}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: EmuColors.inkSoft,
                       ),
                     ),
-                  Text('${r.value}', style: style.copyWith(fontSize: 34)),
-                ],
-              ),
+                  ),
+                Text(
+                  '${r.value}',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: EmuColors.play,
+                  ),
+                ),
+              ],
             ),
           ),
       ],

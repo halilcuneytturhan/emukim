@@ -28,7 +28,7 @@ EmuKim, arkadaşlarını yazışmasından tanıdığın bir parti kart oyunu.
 Herkes aynı durum kartını görür: "Arkadaşın gece 3'te 'uyuyor musun' yazdı. Ne cevap verirsin?" Her oyuncu kendi cevabını gizlice yazar. Sonra kartlar karışık açılır ve asıl soru gelir: Bunu kim yazdı?
 
 NASIL OYNANIR
-• 3–6 kişi toplanın, OYNA'ya basın. Ayar yok, beklemek yok.
+• 3–6 kişi toplanın, Oyna'ya basın. Ayar yok, beklemek yok.
 • Yaz: Soruyu gör, cevabını gizlice yaz.
 • Tahmin et: Cevabı kim yazdıysa onun resmine dokun. Her doğru tahmin 1 puan.
 • Aç: Cevaplar tek tek açılır. "Bunu kesin sen yazdın!" anı burada.
@@ -60,7 +60,7 @@ parti,oyun,arkadaş,kart,tahmin,grup,eğlence,kim,yazdı,soru,cevap,mesaj,toplan
 
 **Eski tasarım; yeniden çekilecek.** Yeni sıra:
 
-1. Ana ekran (resimler ve OYNA)
+1. Ana ekran (resimler ve Oyna)
 2. Telefonu ver
 3. Cevap yazma
 4. Bunu kim yazdı?

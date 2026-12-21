@@ -26,7 +26,7 @@ void main() {
 
   testWidgets('ana ekran: oyuncular ve OYNA (küçük telefon)', (t) async {
     await pumpApp(t, const Size(320, 568));
-    for (final n in ['Kedi', 'Tilki', 'Panda', 'OYNA', 'Online oyna']) {
+    for (final n in ['Kedi', 'Tilki', 'Panda', 'Oyna', 'Online oyna']) {
       expect(find.text(n), findsOneWidget);
     }
     expect(t.takeException(), isNull);
@@ -64,20 +64,20 @@ void main() {
 
   testWidgets('yarım kalan oyuna devam edilir', (t) async {
     await pumpApp(t, const Size(320, 568));
-    await tapText(t, 'OYNA');
+    await tapText(t, 'Oyna');
     await t.tap(find.byTooltip('Kapat'));
     await t.pumpAndSettle();
     await tapText(t, 'Çık');
     expect(find.text('Yeni oyun'), findsOneWidget);
     expect(t.takeException(), isNull);
-    await tapText(t, 'DEVAM ET');
+    await tapText(t, 'Devam et');
     expect(find.textContaining('Telefonu'), findsOneWidget);
   });
 
   for (final size in const [Size(320, 568), Size(360, 740)]) {
     testWidgets('OYNA ile baştan sona maç ($size)', (t) async {
       await pumpApp(t, size);
-      await tapText(t, 'OYNA');
+      await tapText(t, 'Oyna');
       OfflineMatch match() =>
           t.widget<OfflineGameScreen>(find.byType(OfflineGameScreen)).match;
 
@@ -132,7 +132,7 @@ void main() {
         );
       }
       expect(find.text('Tekrar oyna'), findsOneWidget);
-      expect(find.textContaining('👑'), findsOneWidget);
+      expect(find.textContaining(RegExp('kazandı!|Berabere!')), findsOneWidget);
       expect(t.takeException(), isNull);
       await tapText(t, 'Tekrar oyna');
       expect(find.textContaining('Telefonu'), findsOneWidget);

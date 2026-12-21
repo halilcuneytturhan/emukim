@@ -4,6 +4,8 @@
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
   en komik oylaması ve rozetler kaldırıldı. Sunucuda değişiklik yok (kullanılmayan RPC'ler duruyor).
 - Açılış EmuAstro ile aynı dilde: EMU → yay → KİM, arkada "?" ve yazıyor balonlu çark.
+- Görünüm: karakterler, soru işareti ve taç Blender render'ı (`tool/render_faces.py` → `assets/faces/*.webp`), logodaki hamur
+  dokusunda; lacivert gradyan zemin, cam yüzeyler, krem ana düğme ve mesaj balonu. Pano: `docs/ekranlar/00_pano.png`.
 - **Mağazaya göndermeden önce:** yeni build al, build numarasını yükselt; App Store Connect'teki build 2,
   7 ekran görüntüsü (`store_assets/`), Description ve Notes eski tasarımı anlatıyor. Güncel metinler `docs/` altında;
   ekran görüntüleri yeniden çekilecek.

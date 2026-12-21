@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// EmuKim paleti: kırık beyaz kâğıt, mürekkep, mor/lavanta ana renkler,
+/// EmuKim paleti: gece laciverti, krem, mor/lavanta ana renkler,
 /// kartlar için gece mavisi, zümrüt, gül pembesi, bordo; Taklit için metalik altın.
 abstract final class EmuColors {
   // Referans ekran görüntülerinden piksel örneklenerek alınan değerler.
@@ -10,7 +10,7 @@ abstract final class EmuColors {
   static const surface = Color(0xFF223056); // çip, liste satırı, giriş alanı
   static const surfaceHi = Color(0xFF3A4A7A);
   static const ink = Color(0xFFF3F0FA); // zemin üstündeki metin
-  static const inkDark = Color(0xFF0E0E10); // altın/açık yüzey üstündeki metin
+  static const inkDark = Color(0xFF1A2140); // altın/açık yüzey üstündeki metin
   static const inkSoft = Color(0xFFB4BAD2);
   static const purple = Color(0xFF6A52A8); // tozlu mor kart
   static const purpleDeep = Color(0xFF3E2F6B);
@@ -20,7 +20,7 @@ abstract final class EmuColors {
   static const midnight = Color(0xFF5B6A9E); // tozlu çelik mavisi
   static const emerald = Color(0xFF38795B);
   static const mint = Color(0xFF32BD7C); // parlak yeşil hap
-  static const play = Color(0xFFFFD34E); // OYNA ve ana düğmeler
+  static const play = Color(0xFFF8E9D4); // logodaki krem: ana düğme
   static const rose = Color(0xFFB86589); // erik pembesi
   static const roseLight = Color(0xFFD095AE);
   static const burgundy = Color(0xFF932220); // kiremit bordo
@@ -35,43 +35,6 @@ abstract final class EmuColors {
   /// Kart yüzeyindeki metin rengi.
   static Color onCard(Color c) =>
       c.computeLuminance() > 0.5 ? inkDark : const Color(0xFFFFFFFF);
-}
-
-abstract final class EmuText {
-  /// Daktilo karakteri. Cihazdaki eş aralıklı yazı tipini kullanır.
-  static const typewriter = 'PlexMono';
-  static const typewriterFallback = [
-    'monospace',
-    'Courier New',
-    'Courier',
-    'Menlo',
-    'Roboto Mono',
-  ];
-
-  static TextStyle tab(Color color, {double size = 12}) => TextStyle(
-    fontFamily: typewriter,
-    fontFamilyFallback: typewriterFallback,
-    fontSize: size,
-    letterSpacing: 1.2,
-    fontWeight: FontWeight.w600,
-    color: color,
-  );
-
-  static const display = TextStyle(
-    fontSize: 44,
-    height: 1.0,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -1.5,
-    color: EmuColors.ink,
-  );
-
-  static const title = TextStyle(
-    fontSize: 26,
-    height: 1.1,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.6,
-    color: EmuColors.ink,
-  );
 }
 
 ThemeData buildEmuTheme() {
@@ -95,21 +58,21 @@ ThemeData buildEmuTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: EmuColors.surface,
+      fillColor: Colors.white.withValues(alpha: 0.07),
       hintStyle: const TextStyle(color: EmuColors.inkSoft),
       counterStyle: const TextStyle(color: EmuColors.inkSoft),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: EmuColors.surfaceHi, width: 1.2),
+        borderRadius: BorderRadius.circular(24),
+        borderSide: const BorderSide(color: Color(0x1FFFFFFF)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: EmuColors.surfaceHi, width: 1.2),
+        borderRadius: BorderRadius.circular(24),
+        borderSide: const BorderSide(color: Color(0x1FFFFFFF)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: EmuColors.lavender, width: 2),
+        borderRadius: BorderRadius.circular(24),
+        borderSide: const BorderSide(color: EmuColors.lavender, width: 1.6),
       ),
     ),
     snackBarTheme: const SnackBarThemeData(

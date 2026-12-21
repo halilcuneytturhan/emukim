@@ -95,6 +95,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(t, style: const TextStyle(height: 1.4, fontSize: 15)),
     );
+    Widget h(String t) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        t,
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      ),
+    );
     return EmuPage(
       header: TopBar(
         title: 'Gizlilik ve veriler',
@@ -103,15 +110,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionTitle('Neyi, nerede tutuyoruz?'),
-          const SizedBox(height: 14),
-          FolderCard(
-            color: EmuColors.emerald,
-            tabLabel: 'Tek telefon',
+          BigCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
+                h('Tek telefon'),
                 p(
                   'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri ve devam eden oyun. İnternete hiçbir şey gönderilmez.',
                 ),
@@ -119,13 +122,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          FolderCard(
-            color: EmuColors.midnight,
-            tabLabel: 'Online',
+          BigCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
+                h('Online'),
                 p(
                   'Online oynarken e-posta ya da telefon numarası istenmez; anonim bir oturum açılır. Sunucuda takma adın, odadaki cevapların, tahminlerin ve oyların tutulur.',
                 ),
@@ -138,13 +139,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           const SizedBox(height: 24),
           EmuButton(
             label: 'Bu telefondaki verileri sil',
-            color: EmuColors.ink,
+            secondary: true,
             onPressed: _deleteLocal,
           ),
           const SizedBox(height: 12),
           EmuButton(
             label: 'Online verilerimi sil',
-            color: EmuColors.burgundy,
+            secondary: true,
             busy: _busy,
             onPressed: OnlineConfig.isConfigured ? _deleteOnline : null,
           ),

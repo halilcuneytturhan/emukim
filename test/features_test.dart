@@ -134,7 +134,7 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.text('Ayı'), findsOneWidget);
     expect(find.bySemanticsLabel('Oyuncu ekle'), findsNothing);
-    await t.tap(find.text('OYNA'));
+    await t.tap(find.text('Oyna'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     await t.tap(find.text('Benim!'));

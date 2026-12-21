@@ -1,133 +1,88 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
 import 'faces.dart';
-import 'pixel.dart';
 import 'surfaces.dart';
 
+/// Ana düğme krem ve dolu; ikincil düğme cam gibi saydam.
 class EmuButton extends StatelessWidget {
   const EmuButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.color = EmuColors.lavender,
-    this.glyph,
-    this.expand = true,
+    this.secondary = false,
     this.busy = false,
-    this.big = false,
   });
 
-  /// Ekranın tek ana işi (OYNA gibi) için kocaman düğme.
-  final bool big;
   final String label;
   final VoidCallback? onPressed;
-  final Color color;
-  final PixelGlyph? glyph;
-  final bool expand;
+  final bool secondary;
   final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    final fg = EmuColors.onCard(color);
-    final child = AnimatedOpacity(
-      duration: const Duration(milliseconds: 150),
-      opacity: enabled ? 1 : 0.45,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(32),
-          child: Ink(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(32),
-            ),
-            padding: EdgeInsets.symmetric(
-              horizontal: 22,
-              vertical: big ? 22 : 18,
-            ),
-            child: Row(
-              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busy)
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: fg,
-                    ),
-                  )
-                else if (glyph != null)
-                  PixelIcon(
-                    glyph!,
-                    size: 22,
-                    ink: fg,
-                    fill: fg.withValues(alpha: 0.35),
+    final fg = secondary ? EmuColors.ink : EmuColors.inkDark;
+    final radius = BorderRadius.circular(32);
+    return Pressable(
+      onTap: enabled
+          ? () {
+              HapticFeedback.lightImpact();
+              onPressed!();
+            }
+          : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: enabled || busy ? 1 : 0.38,
+        child: Container(
+          constraints: BoxConstraints(minHeight: secondary ? 56 : 64),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          alignment: Alignment.center,
+          decoration: secondary
+              ? glass(radius: 32, alpha: 0.08)
+              : BoxDecoration(
+                  borderRadius: radius,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFFFF6E9), EmuColors.play],
                   ),
-                if (busy || glyph != null) const SizedBox(width: 10),
-                Flexible(
+                  boxShadow: [
+                    if (enabled)
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.30),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10),
+                      ),
+                  ],
+                ),
+          child: busy
+              ? SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
                     label,
-                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: fg,
-                      fontWeight: FontWeight.w800,
-                      fontSize: big ? 32 : 22,
+                      fontWeight: FontWeight.w700,
+                      fontSize: secondary ? 17 : 21,
                       letterSpacing: -0.3,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
         ),
       ),
     );
-    return Padding(padding: const EdgeInsets.only(bottom: 4), child: child);
   }
 }
 
-/// Türkçe büyük harf: i -> İ, ı -> I.
-String upperTr(String s) => s.replaceAll('i', 'İ').toUpperCase();
-
-class TabLabel extends StatelessWidget {
-  const TabLabel(this.text, {super.key, this.color = EmuColors.label});
-  final String text;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Text(
-    upperTr(text),
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-      color: color,
-      fontSize: 13,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 0.2,
-    ),
-  );
-}
-
-/// Daktilo karakterinde iri bölüm başlığı.
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key});
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: EmuText.tab(
-      EmuColors.ink,
-      size: 24,
-    ).copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.5, height: 1.15),
-  );
-}
-
-/// Ekran iskeleti: kâğıt zemin + güvenli alan + kaydırılabilir içerik.
+/// Ekran iskeleti: gece zemini + güvenli alan + kaydırılabilir içerik.
 class EmuPage extends StatelessWidget {
   const EmuPage({
     super.key,
@@ -167,8 +122,8 @@ class EmuPage extends StatelessWidget {
           );
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      body: PaperBackground(
-        // Liste öğelerinin dokunma efektleri kâğıt zeminin üstünde görünsün
+      body: NightBackground(
+        // Liste öğelerinin dokunma efektleri zeminin üstünde görünsün
         child: Material(
           type: MaterialType.transparency,
           child: SafeArea(
@@ -211,7 +166,15 @@ class TopBar extends StatelessWidget {
           else
             const SizedBox(width: 12),
           if (title != null)
-            Expanded(child: TabLabel(title!))
+            Expanded(
+              child: Text(
+                title!,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            )
           else
             const Spacer(),
           ?trailing,
@@ -241,19 +204,14 @@ class HandoffView extends StatelessWidget {
     return EmuPage(
       header: TopBar(onClose: onMenu),
       fillMin: 300,
-      bottom: EmuButton(
-        label: 'Benim!',
-        big: true,
-        color: EmuColors.play,
-        onPressed: onReady,
-      ),
+      bottom: EmuButton(label: 'Benim!', onPressed: onReady),
       child: Column(
         children: [
           Expanded(child: FaceTile(face: face)),
           const SizedBox(height: 18),
           SizedBox(
-            height: 96,
-            child: AutoText('Telefonu\n${dativeName(name)} ver', max: 40),
+            height: 84,
+            child: AutoText('Telefonu\n${dativeName(name)} ver', max: 32),
           ),
         ],
       ),
@@ -291,10 +249,14 @@ class CountdownText extends StatelessWidget {
     final s = secondsLeft.clamp(0, 5999);
     final t =
         '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
-    return DotMatrixText(
+    return Text(
       t,
-      dot: 3.2,
-      color: s <= 10 ? EmuColors.burgundy : EmuColors.ink,
+      style: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: s <= 10 ? EmuColors.roseLight : EmuColors.ink,
+      ),
     );
   }
 }

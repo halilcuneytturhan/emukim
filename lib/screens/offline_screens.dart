@@ -150,7 +150,6 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
           header: TopBar(onClose: _menu),
           last: EmuButton(
             label: m.roundNo >= m.totalRounds ? 'Kim kazandı?' : 'Sonraki tur',
-            color: EmuColors.play,
             onPressed: () {
               m.nextRound();
               m.startRound();

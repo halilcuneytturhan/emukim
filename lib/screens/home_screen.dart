@@ -7,6 +7,7 @@ import '../game/rules.dart';
 import '../online/invite_links.dart';
 import '../theme/palette.dart';
 import '../widgets/faces.dart';
+import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 import 'offline_screens.dart';
 import 'online_screens.dart';
@@ -163,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Expanded(
               child: SizedBox(
                 height: 48,
-                child: AutoText('Bunu kim yazdı?', max: 32),
+                child: AutoText('Bunu kim yazdı?', max: 24),
               ),
             ),
             IconButton(
@@ -178,21 +179,19 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           EmuButton(
-            label: saved == null ? 'OYNA' : 'DEVAM ET',
-            big: true,
-            color: EmuColors.play,
+            label: saved == null ? 'Oyna' : 'Devam et',
             onPressed: saved == null
                 ? _newGame
                 : () => _open(OfflineGameScreen(match: saved)),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Row(
             children: [
               if (saved != null) ...[
                 Expanded(
                   child: EmuButton(
                     label: 'Yeni oyun',
-                    color: EmuColors.surfaceHi,
+                    secondary: true,
                     onPressed: _newGame,
                   ),
                 ),
@@ -201,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: EmuButton(
                   label: saved == null ? 'Online oyna' : 'Online',
-                  color: EmuColors.surfaceHi,
+                  secondary: true,
                   onPressed: () => _open(const OnlineEntryScreen()),
                 ),
               ),
@@ -213,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Expanded(
             child: FillGrid(
-              columns: 2,
+              columns: _people.length > 4 ? 3 : 2,
               children: [
                 for (final p in _people)
                   FaceTile(face: p.face, name: p.name, onTap: () => _edit(p)),
@@ -226,8 +225,9 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 26,
             child: AutoText(
               'İsmini yazmak için resmine dokun',
-              max: 17,
+              max: 14,
               min: 11,
+              weight: FontWeight.w500,
               color: EmuColors.inkSoft,
             ),
           ),
@@ -244,17 +244,17 @@ class _AddTile extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: 'Oyuncu ekle',
-    child: Material(
-      color: EmuColors.surface,
-      borderRadius: BorderRadius.circular(28),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: const FittedBox(
-          child: Padding(
-            padding: EdgeInsets.all(14),
-            child: Icon(Icons.add_rounded, color: EmuColors.ink),
-          ),
+    excludeSemantics: true,
+    child: Pressable(
+      onTap: onTap,
+      child: Container(
+        decoration: glass(radius: 30, alpha: 0.04),
+        alignment: Alignment.center,
+        child: Container(
+          width: 56,
+          height: 56,
+          decoration: glass(radius: 28, alpha: 0.10),
+          child: const Icon(Icons.add_rounded, size: 28, color: EmuColors.play),
         ),
       ),
     ),
@@ -304,8 +304,8 @@ class _NameSheetState extends State<_NameSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                height: 150,
-                width: 170,
+                height: 180,
+                width: 160,
                 child: FaceTile(face: widget.face),
               ),
               const SizedBox(height: 14),
@@ -317,8 +317,8 @@ class _NameSheetState extends State<_NameSheet> {
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
                 style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
                 ),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _ok(),
@@ -329,11 +329,7 @@ class _NameSheetState extends State<_NameSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              EmuButton(
-                label: 'Tamam',
-                color: EmuColors.play,
-                onPressed: taken ? null : _ok,
-              ),
+              EmuButton(label: 'Tamam', onPressed: taken ? null : _ok),
               if (widget.canRemove)
                 TextButton(
                   onPressed: () => Navigator.pop(context, _NameSheet.remove),
