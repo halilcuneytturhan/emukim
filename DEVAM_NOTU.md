@@ -8,9 +8,11 @@
   dokusunda; lacivert gradyan zemin, cam yüzeyler, krem ana düğme ve mesaj balonu. Pano: `docs/ekranlar/00_pano.png`.
 - İsimler: oyuncu adı her ekranda krem etikette. 12 hayvan var, herkes kendininkini seçer. Online'da hayvan,
   takma adın başında emoji olarak gider ("🦊 Ece", `lib/online/face_nick.dart`); sunucuda değişiklik yok.
-- **Mağazaya göndermeden önce:** yeni build al, build numarasını yükselt; App Store Connect'teki build 2,
-  7 ekran görüntüsü (`store_assets/`), Description ve Notes eski tasarımı anlatıyor. Güncel metinler `docs/` altında;
-  ekran görüntüleri yeniden çekilecek.
+- **Mağaza dosyaları hazır:** yeni ekran görüntüleri `store_assets/`, metinler `docs/`. Kalanlar (elle):
+  1. Codemagic → main'den yeni build başlat (build numarasını Codemagic verir, otomatik tetikleme yok).
+  2. TestFlight'tan 3 telefonla bir online maç dene (hayvan seçimi yeni).
+  3. App Store Connect 1.0 sayfası: eski görüntüleri yenileriyle değiştir, Description ve Notes'u `docs/`'tan
+     yapıştır, Build 2 yerine yeni build'i seç. Sonra Save → Add for Review → Submit.
 
 ## Nerede kaldık (4 Aralık)
 App Store Connect'te 1.0 sürüm sayfası **neredeyse hazır**. Eksik olan tek şey

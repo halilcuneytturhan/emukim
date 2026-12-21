@@ -56,17 +56,15 @@ parti,oyun,arkadaş,kart,tahmin,grup,eğlence,kim,yazdı,soru,cevap,mesaj,toplan
 
 ## Ekran görüntüleri
 
-`store_assets/iphone_6.9/` (1290x2796, 6.9" için kabul edilen boyut), sırayla:
+`store_assets/iphone_6.3/` (1206x2622) ve `store_assets/iphone_6.9/` (1290x2796), sırayla:
 
-**Eski tasarım; yeniden çekilecek.** Yeni sıra:
-
-1. Ana ekran (resimler ve Oyna)
-2. Telefonu ver
-3. Cevap yazma
-4. Bunu kim yazdı?
-5. Yazar açıldı
+1. Ana ekran
+2. Cevap yazma
+3. Bunu kim yazdı?
+4. Yazar açıldı
+5. Taklit turu
 6. Kazanan
+7. Online oda
 
-Bunlar 390x844 çözünürlükteki ekranlardan büyütüldü; biraz yumuşak görünebilir.
-TestFlight sürümü telefona gelince iPhone'dan çekilen gerçek ekran görüntüleriyle
-değiştirmek daha iyi olur (6.9" iPhone'da Yan tuş + Ses açma).
+21 Aralık 2026 tasarımı; uygulamanın kendi ekranlarından, örnek isimlerle, tam çözünürlükte çekildi.
+App Store Connect'teki eski 7 görüntü silinip bunlar yüklenecek.
