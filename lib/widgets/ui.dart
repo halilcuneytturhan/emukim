@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
+import 'faces.dart';
 import 'pixel.dart';
 import 'surfaces.dart';
 
@@ -13,8 +16,11 @@ class EmuButton extends StatelessWidget {
     this.glyph,
     this.expand = true,
     this.busy = false,
+    this.big = false,
   });
 
+  /// Ekranın tek ana işi (OYNA gibi) için kocaman düğme.
+  final bool big;
   final String label;
   final VoidCallback? onPressed;
   final Color color;
@@ -36,26 +42,13 @@ class EmuButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(32),
           child: Ink(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: const Alignment(-1, -1),
-                end: const Alignment(1, 1),
-                colors: [
-                  Color.lerp(color, Colors.white, 0.14)!,
-                  color,
-                  Color.lerp(color, Colors.black, 0.22)!,
-                ],
-              ),
+              color: color,
               borderRadius: BorderRadius.circular(32),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: enabled ? 0.35 : 0.0),
-                  blurRadius: 26,
-                  spreadRadius: -6,
-                  offset: const Offset(0, 8),
-                ),
-              ],
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 19),
+            padding: EdgeInsets.symmetric(
+              horizontal: 22,
+              vertical: big ? 22 : 18,
+            ),
             child: Row(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -84,7 +77,7 @@ class EmuButton extends StatelessWidget {
                     style: TextStyle(
                       color: fg,
                       fontWeight: FontWeight.w800,
-                      fontSize: 18,
+                      fontSize: big ? 32 : 22,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -99,13 +92,16 @@ class EmuButton extends StatelessWidget {
   }
 }
 
+/// Türkçe büyük harf: i -> İ, ı -> I.
+String upperTr(String s) => s.replaceAll('i', 'İ').toUpperCase();
+
 class TabLabel extends StatelessWidget {
   const TabLabel(this.text, {super.key, this.color = EmuColors.label});
   final String text;
   final Color color;
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
+    upperTr(text),
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: TextStyle(
@@ -137,7 +133,7 @@ class EmuPage extends StatelessWidget {
     super.key,
     required this.child,
     this.bottom,
-    this.scroll = true,
+    this.fillMin,
     this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 16),
     this.header,
   });
@@ -145,18 +141,30 @@ class EmuPage extends StatelessWidget {
   final Widget child;
   final Widget? bottom;
   final Widget? header;
-  final bool scroll;
+
+  /// Verilirse içerik ekranı tam doldurur (boşluk kalmaz); ekran bundan
+  /// alçaksa (klavye açık, küçük telefon) kaydırılır.
+  final double? fillMin;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final body = scroll
-        ? SingleChildScrollView(
-            padding: padding,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: child,
-          )
-        : Padding(padding: padding, child: child);
+    Widget scroller(Widget c) => SingleChildScrollView(
+      padding: padding,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: c,
+    );
+    final min = fillMin;
+    final body = min == null
+        ? scroller(child)
+        : LayoutBuilder(
+            builder: (context, c) => scroller(
+              SizedBox(
+                height: math.max(min, c.maxHeight - padding.vertical),
+                child: child,
+              ),
+            ),
+          );
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: PaperBackground(
@@ -218,116 +226,34 @@ class HandoffView extends StatelessWidget {
   const HandoffView({
     super.key,
     required this.name,
-    required this.subtitle,
+    required this.face,
     required this.onReady,
-    this.color = EmuColors.midnight,
     this.onMenu,
-    this.step,
-    this.total,
   });
 
-  /// İlerleme: kaçıncı kişi / kaç kişi (ör. 2/4).
-  final int? step;
-  final int? total;
   final String name;
-  final String subtitle;
+  final int face;
   final VoidCallback onReady;
-  final Color color;
   final VoidCallback? onMenu;
 
   @override
   Widget build(BuildContext context) {
     return EmuPage(
-      header: TopBar(
-        title: 'Gizli ekran',
-        trailing: onMenu == null
-            ? null
-            : IconButton(
-                tooltip: 'Menü',
-                onPressed: onMenu,
-                icon: const Icon(
-                  Icons.more_horiz_rounded,
-                  color: EmuColors.ink,
-                ),
-              ),
-      ),
+      header: TopBar(onClose: onMenu),
+      fillMin: 300,
       bottom: EmuButton(
-        label: 'Hazırım',
-        glyph: PixelGlyph.eye,
+        label: 'Benim!',
+        big: true,
+        color: EmuColors.play,
         onPressed: onReady,
       ),
       child: Column(
         children: [
-          const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 300),
-            child: FolderCard(
-              color: color,
-              tabLabel: 'KAPALI',
-              padding: const EdgeInsets.fromLTRB(22, 40, 22, 40),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const PixelIcon(
-                    PixelGlyph.phone,
-                    size: 64,
-                    fill: EmuColors.lavender,
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    "Telefonu ${_dative(name)} ver",
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, height: 1.35),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (step != null && total != null) ...[
-            const SizedBox(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < total!; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: i == step! - 1 ? 26 : 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: i < step!
-                          ? EmuColors.lavender
-                          : EmuColors.paperDeep,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '$step / $total kişi',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: EmuColors.label,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Text(
-            'Ekranı yalnızca $name görsün. Hazır olunca dokun.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: EmuColors.inkSoft),
+          Expanded(child: FaceTile(face: face)),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 96,
+            child: AutoText('Telefonu\n${dativeName(name)} ver', max: 40),
           ),
         ],
       ),

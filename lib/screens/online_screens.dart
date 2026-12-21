@@ -5,18 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../game/custom_questions.dart';
-import '../game/questions.dart';
 import '../game/rules.dart';
 import '../online/invite_links.dart';
 import '../online/moderation.dart';
 import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
-import '../widgets/pixel.dart';
-import '../widgets/surfaces.dart';
+import '../widgets/faces.dart';
 import '../widgets/ui.dart';
 import 'final_view.dart';
+import 'offline_screens.dart' show kQuickCategories, kQuickRounds;
 
 const _nickKey = 'emukim.nickname';
 const _termsKey = 'emukim.online_terms_v1';
@@ -174,77 +172,69 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
     }
     final code = _code.text.replaceAll(RegExp(r'\D'), '');
     return EmuPage(
-      header: TopBar(
-        title: 'Online oyna',
-        onClose: () => Navigator.of(context).pop(),
-      ),
+      header: TopBar(onClose: () => Navigator.of(context).pop()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Takma adın', style: EmuText.title),
-          const SizedBox(height: 10),
           TextField(
             controller: _nick,
             maxLength: 20,
+            textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.words,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
             decoration: const InputDecoration(
-              hintText: 'Örn. Ece',
+              hintText: 'İsmin',
               counterText: '',
             ),
             onChanged: (_) => setState(() {}),
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: EmuColors.burgundy)),
+            Text(_error!, style: const TextStyle(color: EmuColors.roseLight)),
             TextButton(onPressed: _init, child: const Text('Tekrar dene')),
           ],
+          const SizedBox(height: 14),
           if (_active != null) ...[
-            const SizedBox(height: 16),
             EmuButton(
-              label: 'Odana dön · ${_active!['code']}',
-              glyph: PixelGlyph.envelope,
-              color: EmuColors.emerald,
+              label: 'Odana dön',
+              color: EmuColors.mint,
               busy: _busy,
               onPressed: () => _go((s) async => _active!['room_id'] as String),
             ),
+            const SizedBox(height: 14),
           ],
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 190,
-            child: FolderCard(
-              color: EmuColors.purple,
-              tabLabel: 'YENİ ODA',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Özel oda kur',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text('Arkadaşlarına 6 haneli kodu gönder.'),
-                  const Spacer(),
-                  EmuButton(
-                    label: 'Oda kur',
-                    color: EmuColors.lavender,
-                    busy: _busy,
-                    onPressed: _svc == null
-                        ? null
-                        : () => _go((s) => s.createRoom(_nickname)),
-                  ),
-                ],
-              ),
+          BigCard(
+            color: faceColor(4),
+            child: Column(
+              children: [
+                const SizedBox(height: 130, child: FaceImage(4)),
+                const SizedBox(height: 12),
+                EmuButton(
+                  label: 'Oda kur',
+                  color: EmuColors.play,
+                  busy: _busy,
+                  onPressed: _svc == null
+                      ? null
+                      : () => _go(
+                          (s) => s.createRoom(
+                            _nickname,
+                            rounds: kQuickRounds,
+                            categories: [
+                              for (final c in kQuickCategories) c.code,
+                            ],
+                          ),
+                        ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          FolderCard(
-            color: EmuColors.midnight,
-            tabLabel: 'KODLA KATIL',
-            tabAlignment: 0.9,
+          const SizedBox(height: 14),
+          BigCard(
+            color: faceColor(1),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
               children: [
+                const SizedBox(height: 130, child: FaceImage(1)),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _code,
                   keyboardType: TextInputType.number,
@@ -252,13 +242,16 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                   textAlign: TextAlign.center,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   onChanged: (_) => setState(() {}),
-                  style: EmuText.tab(
-                    EmuColors.ink,
-                    size: 26,
-                  ).copyWith(letterSpacing: 8),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    letterSpacing: 6,
+                    fontWeight: FontWeight.w800,
+                  ),
                   decoration: InputDecoration(
-                    hintText: '000000',
+                    hintText: 'Kod',
                     counterText: '',
+                    // yazı ortada kalsın diye iki yanda eşit boşluk
+                    prefixIcon: const SizedBox(width: 48),
                     suffixIcon: IconButton(
                       tooltip: 'Panodan yapıştır',
                       icon: const Icon(Icons.content_paste_rounded),
@@ -269,7 +262,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                 const SizedBox(height: 12),
                 EmuButton(
                   label: 'Katıl',
-                  color: EmuColors.rose,
+                  color: EmuColors.play,
                   busy: _busy,
                   onPressed: _svc == null || code.length != 6
                       ? null
@@ -290,52 +283,18 @@ class _NotConfigured extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmuPage(
-      header: TopBar(title: 'Online oyna', onClose: onBack),
+      header: TopBar(onClose: onBack),
+      fillMin: 300,
       bottom: EmuButton(
         label: 'Geri dön',
-        color: EmuColors.ink,
+        color: EmuColors.play,
         onPressed: onBack,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: const Column(
         children: [
-          FolderCard(
-            color: EmuColors.burgundy,
-            tabLabel: 'YAPILANDIRMA',
-            tabWidth: 150,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const PixelIcon(
-                  PixelGlyph.lock,
-                  size: 34,
-                  fill: EmuColors.rose,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Online mod henüz bağlanmadı',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Bu sürüm bir Supabase projesine bağlı değil. Uygulamayı SUPABASE_URL ve '
-                  'SUPABASE_ANON_KEY değerleriyle derleyince online odalar açılır.',
-                  style: TextStyle(height: 1.35),
-                ),
-                const SizedBox(height: 12),
-                SelectableText(
-                  'flutter run --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_ANON_KEY=…',
-                  style: EmuText.tab(Colors.white, size: 11),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'O zamana kadar tek telefonda oynayabilirsin; internet gerekmez.',
-            style: TextStyle(color: EmuColors.inkSoft),
-          ),
+          Expanded(flex: 3, child: FaceTile(face: 2)),
+          SizedBox(height: 12),
+          Expanded(child: AutoText('Online mod henüz bağlanmadı')),
         ],
       ),
     );
@@ -388,7 +347,28 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _autoReady();
+  }
+
+  DateTime? _readyTriedAt;
+
+  /// "Hazırım" düğmesi yok: lobide olan herkes hazırdır.
+  Future<void> _autoReady() async {
+    final s = svc.state;
+    if (s == null || s.phase != 'lobby') return;
+    final me = s.players.where((p) => p.id == s.me).firstOrNull;
+    if (me == null || me.isReady) return;
+    final now = DateTime.now();
+    final last = _readyTriedAt;
+    if (last != null && now.difference(last).inSeconds < 3) return;
+    _readyTriedAt = now;
+    try {
+      await svc.setReady(true);
+    } catch (_) {
+      // bağlantı yok; sıradaki yenilemede tekrar denenir
+    }
   }
 
   Future<void> _do(Future<void> Function() f) async {
@@ -510,23 +490,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         : _body(s);
   }
 
-  Widget _status(String text, {int? seconds}) => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
-        if (seconds != null) CountdownText(secondsLeft: seconds),
-      ],
-    ),
-  );
-
-  Widget _header(OnlineState s, String title) => TopBar(
-    title: title,
+  Widget _header(OnlineState s) => TopBar(
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -687,49 +651,24 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   }
 
   Widget _body(OnlineState s) {
-    final roundTitle = s.isImitation
-        ? 'Taklit turu'
-        : 'Tur ${s.roundNo}/${s.roundCount}';
     switch (s.phase) {
       case 'lobby':
         return _lobby(s);
       case 'writing':
-        if (s.myAnswer != null) {
-          return _waiting(
-            s,
-            roundTitle,
-            'Cevabın gönderildi',
-            '${s.answersCount}/${s.playerCount} kişi hazır',
-            PixelGlyph.envelope,
-            preview: s.myAnswer,
-          );
-        }
+        if (s.myAnswer != null) return _waiting(s, s.answersCount);
         return AnswerComposer(
           key: ValueKey('w${s.roundNo}'),
-          roundNo: s.roundNo,
-          totalRounds: s.roundCount,
           question: s.question ?? '',
-          imitationTargetName: s.myTarget == null ? null : s.names[s.myTarget],
-          header: _header(s, roundTitle),
+          targetName: s.myTarget == null ? null : s.names[s.myTarget],
+          targetFace: s.faces[s.myTarget] ?? 0,
+          header: _header(s),
           busy: _busy,
-          status: _status('${s.answersCount}/${s.playerCount} kişi hazır'),
           onSubmit: (t) => _do(() => svc.submitAnswer(t)),
         );
       case 'guessing':
-        if (s.guessLocked) {
-          return _waiting(
-            s,
-            roundTitle,
-            'Tahminin kilitlendi',
-            '${s.guessesCount}/${s.playerCount} kişi kilitledi',
-            PixelGlyph.lock,
-          );
-        }
+        if (s.guessLocked) return _waiting(s, s.guessesCount);
         return GuessBoard(
           key: ValueKey('g${s.roundNo}'),
-          roundNo: s.roundNo,
-          totalRounds: s.roundCount,
-          question: s.question ?? '',
           cards: [
             for (final c in s.cards ?? const <MapEntry<String, String>>[])
               AnonCard(c.key, c.value),
@@ -738,388 +677,154 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
             for (final p in s.players)
               if (p.id != s.me) p.id: p.nickname,
           },
-          header: _header(s, roundTitle),
+          faces: s.faces,
+          header: _header(s),
           busy: _busy,
-          status: _status('${s.guessesCount}/${s.playerCount} kişi kilitledi'),
           onLock: (g) => _do(() => svc.submitGuesses(g)),
         );
       case 'reveal':
         final r = s.reveals.where((e) => e.roundNo == s.roundNo).firstOrNull;
-        final totals = {for (final p in s.players) p.id: p.score};
-        return EmuPage(
-          header: _header(s, 'Sonuçlar'),
-          bottom: s.isHost
+        if (r == null) return _waiting(s, s.guessesCount);
+        return RevealStepper(
+          key: ValueKey('r${s.roundNo}'),
+          result: r,
+          names: s.names,
+          faces: s.faces,
+          totals: {for (final p in s.players) p.id: p.score},
+          header: _header(s),
+          autoShow: true,
+          extra: ReactionBar(onReact: svc.react),
+          last: s.isHost
               ? EmuButton(
                   label: s.roundNo >= s.roundCount
-                      ? 'Final skorları'
+                      ? 'Kim kazandı?'
                       : 'Sonraki tur',
-                  glyph: PixelGlyph.spark,
+                  color: EmuColors.play,
                   busy: _busy,
                   onPressed: () => _do(svc.nextRound),
                 )
-              : const Text(
-                  'Oda sahibi devam ettirecek ya da süre dolunca otomatik geçilecek.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: EmuColors.inkSoft),
+              : const SizedBox(
+                  height: 50,
+                  child: AutoText('Birazdan devam…', max: 24),
                 ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (r != null)
-                RevealList(
-                  result: r,
-                  names: s.names,
-                  question: s.question ?? '',
-                  onFunny: (id) => _do(() => svc.voteFunny(id)),
-                ),
-              if (r != null && !r.skipped)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    s.myFunnyVote == null
-                        ? 'Kartı çevir, en komiğine ⭐ ver. En çok oyu alan +1 alır.'
-                        : 'Oyunu verdin. İstersen başka karta geçebilirsin.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: EmuColors.label,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ReactionBar(onReact: svc.react),
-              const SizedBox(height: 8),
-              ScoreTable(totals: totals, names: s.names, gained: r?.points),
-            ],
-          ),
         );
       case 'finished':
       default:
         return FinalView(
           results: s.reveals,
           names: s.names,
+          faces: s.faces,
           onExit: () => Navigator.of(context).pop(),
-          rematchLabel: 'Aynı odada tekrar oyna',
           onRematch: s.isHost ? () => _do(svc.rematch) : null,
         );
     }
   }
 
-  Widget _waiting(
-    OnlineState s,
-    String title,
-    String headline,
-    String counter,
-    PixelGlyph glyph, {
-    String? preview,
-  }) {
-    return EmuPage(
-      header: _header(s, title),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 300,
-            child: FolderCard(
-              color: s.isImitation ? EmuColors.gold : EmuColors.emerald,
-              gold: s.isImitation,
-              tabLabel: 'BEKLENİYOR',
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  PixelIcon(glyph, size: 54, fill: EmuColors.lavender),
-                  const SizedBox(height: 16),
-                  Text(
-                    headline,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  DotMatrixText(
-                    counter.split(' ').first,
-                    dot: 5,
-                    color: s.isImitation ? EmuColors.inkDark : Colors.white,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(counter.split(' ').skip(1).join(' ')),
-                  if (preview != null) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      '“$preview”',
-                      textAlign: TextAlign.center,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Herkes bitirince beklemeden ilerlenir. Süre dolarsa eksikler sayılmaz.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: EmuColors.inkSoft),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _roomOptions(OnlineState s) {
-    final all = s.categories.isEmpty;
-    final selected = {
-      for (final c in QCat.values)
-        if (all || s.categories.contains(c.code)) c,
-    };
-    void setCats(Set<QCat> next) {
-      if (next.isEmpty) return;
-      _do(
-        () => svc.setOptions(
-          s.roundCount,
-          next.length == QCat.values.length
-              ? <String>[]
-              : [for (final c in next) c.code],
-        ),
-      );
-    }
-
-    Widget chip(String label, bool on, VoidCallback? onTap) => Padding(
-      padding: const EdgeInsets.only(right: 8, bottom: 8),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: on ? EmuColors.purple : EmuColors.surface,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: on ? Colors.white : EmuColors.ink,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _waiting(OnlineState s, int done) => EmuPage(
+    header: _header(s),
+    fillMin: 260,
+    child: Column(
       children: [
-        TabLabel(s.isHost ? 'Maç ayarları' : 'Maç ayarları · oda sahibi seçer'),
-        const SizedBox(height: 8),
-        Wrap(
-          children: [
-            for (final r in kRoundOptions)
-              chip(
-                '$r tur',
-                s.roundCount == r,
-                s.isHost
-                    ? () => _do(
-                        () =>
-                            svc.setOptions(r, all ? <String>[] : s.categories),
-                      )
-                    : null,
-              ),
-          ],
-        ),
-        Wrap(
-          children: [
-            for (final c in QCat.values)
-              chip(
-                c == QCat.gece ? '🌙 ${c.label}' : c.label,
-                selected.contains(c),
-                s.isHost
-                    ? () => setCats(
-                        selected.contains(c)
-                            ? ({...selected}..remove(c))
-                            : ({...selected, c}),
-                      )
-                    : null,
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        if (s.isHost)
-          TextButton.icon(
-            onPressed: () => _editCustom(s),
-            icon: const Icon(Icons.edit_note_rounded, color: EmuColors.label),
-            label: Text(
-              'Kendi kartlarımız (${s.customQuestions.length})',
-              style: const TextStyle(
-                color: EmuColors.label,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          )
-        else if (s.customQuestions.isNotEmpty)
-          Text(
-            'Desteye ${s.customQuestions.length} kendi kart eklendi.',
-            style: const TextStyle(color: EmuColors.inkSoft),
+        Expanded(
+          flex: 3,
+          child: FillGrid(
+            children: [
+              for (final p in s.players)
+                FaceTile(
+                  face: s.faces[p.id] ?? 0,
+                  name: p.nickname,
+                  dim: !p.online,
+                ),
+            ],
           ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: BigCard(child: AutoText('$done/${s.playerCount} hazır')),
+        ),
       ],
-    );
-  }
-
-  Future<void> _editCustom(OnlineState s) async {
-    final local = await CustomQuestions.load();
-    if (!mounted) return;
-    final result = await showModalBottomSheet<List<String>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: EmuColors.paper,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => _CustomEditor(initial: s.customQuestions, local: local),
-    );
-    if (result != null) await _do(() => svc.setCustom(result));
-  }
+    ),
+  );
 
   Widget _lobby(OnlineState s) {
-    final me = s.players.where((p) => p.id == s.me).firstOrNull;
-    final readyCount = s.players.where((p) => p.isReady).length;
     final canStart =
-        s.isHost &&
-        s.players.length >= kMinPlayers &&
-        s.players.length <= kMaxPlayers &&
-        readyCount == s.players.length;
+        s.players.length >= kMinPlayers && s.players.every((p) => p.isReady);
     return EmuPage(
-      header: TopBar(
-        title: 'Lobi',
-        onClose: _leave,
-        trailing: _moderationButton(s),
-      ),
-      bottom: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          EmuButton(
-            label: me?.isReady == true ? 'Hazır değilim' : 'Hazırım',
-            color: me?.isReady == true ? EmuColors.lavender : EmuColors.emerald,
-            busy: _busy,
-            onPressed: () => _do(() => svc.setReady(!(me?.isReady ?? false))),
-          ),
-          if (s.isHost) ...[
-            const SizedBox(height: 10),
-            EmuButton(
-              label: canStart
-                  ? 'Maçı başlat'
-                  : 'Başlatmak için 3–6 hazır oyuncu',
-              glyph: PixelGlyph.spark,
+      header: TopBar(onClose: _leave, trailing: _moderationButton(s)),
+      fillMin: 430,
+      bottom: s.isHost
+          ? EmuButton(
+              label: canStart ? 'BAŞLA' : 'En az 3 kişi',
+              big: true,
+              color: EmuColors.play,
               busy: _busy,
               onPressed: canStart ? () => _do(svc.start) : null,
+            )
+          : const SizedBox(
+              height: 60,
+              child: AutoText('Birazdan başlıyor…', max: 26),
             ),
-          ],
-        ],
-      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FolderCard(
+          BigCard(
             color: EmuColors.purple,
-            tabLabel: 'ODA KODU',
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                FittedBox(
-                  child: DotMatrixText(
-                    s.code,
-                    dot: 7,
-                    color: Colors.white,
-                    offAlpha: 0.12,
+                Semantics(
+                  button: true,
+                  label: 'Kodu kopyala',
+                  child: GestureDetector(
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: s.code));
+                      showEmuSnack(context, 'Kod kopyalandı');
+                    },
+                    child: FittedBox(
+                      child: Text(
+                        s.code,
+                        style: const TextStyle(
+                          fontSize: 60,
+                          height: 1.1,
+                          letterSpacing: 6,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: EmuButton(
-                        label: 'Davet et',
-                        glyph: PixelGlyph.envelope,
-                        color: EmuColors.lavender,
-                        onPressed: () => _invite(s),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton.filled(
-                      style: IconButton.styleFrom(
-                        backgroundColor: EmuColors.ink,
-                      ),
-                      tooltip: 'Kodu kopyala',
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: s.code));
-                        showEmuSnack(context, 'Kod kopyalandı');
-                      },
-                      icon: const Icon(Icons.copy_rounded, color: Colors.white),
-                    ),
-                  ],
+                const SizedBox(height: 10),
+                EmuButton(
+                  label: 'Arkadaşını çağır',
+                  color: EmuColors.ink,
+                  onPressed: () => _invite(s),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          _roomOptions(s),
-          const SizedBox(height: 18),
-          TabLabel(
-            'Oyuncular · ${s.players.length}/$kMaxPlayers · $readyCount hazır',
-          ),
-          const SizedBox(height: 8),
-          for (final p in s.players)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: EmuColors.surface,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: EmuColors.purple.withValues(alpha: 0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
+          const SizedBox(height: 12),
+          Expanded(
+            child: FillGrid(
+              columns: s.players.length == 1 ? 1 : 2,
+              children: [
+                for (final p in s.players)
+                  FaceTile(
+                    face: s.faces[p.id] ?? 0,
+                    name: p.id == s.me ? '${p.nickname} (sen)' : p.nickname,
+                    dim: !p.online,
+                    badge: s.isHost && p.id != s.me
+                        ? IconButton(
+                            tooltip: '${p.nickname} adlı oyuncuyu çıkar',
+                            onPressed: () => _confirmKick(p),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: EmuColors.inkDark,
+                            ),
+                          )
+                        : null,
                   ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: p.online
-                          ? EmuColors.emerald
-                          : EmuColors.inkSoft.withValues(alpha: 0.4),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${p.nickname}${p.id == s.me ? ' (sen)' : ''}${p.id == s.hostId ? ' · oda sahibi' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  Text(
-                    p.isReady ? 'HAZIR' : 'BEKLİYOR',
-                    style: EmuText.tab(
-                      p.isReady ? EmuColors.emerald : EmuColors.inkSoft,
-                      size: 11,
-                    ),
-                  ),
-                  if (s.isHost && p.id != s.me)
-                    IconButton(
-                      tooltip: '${p.nickname} adlı oyuncuyu çıkar',
-                      onPressed: () => _confirmKick(p),
-                      icon: const Icon(Icons.person_remove_outlined, size: 20),
-                    ),
-                ],
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -1200,106 +905,6 @@ class ReactionBar extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Online odanın kendi kartlarını düzenleme sayfası.
-class _CustomEditor extends StatefulWidget {
-  const _CustomEditor({required this.initial, required this.local});
-  final List<String> initial;
-  final List<String> local;
-  @override
-  State<_CustomEditor> createState() => _CustomEditorState();
-}
-
-class _CustomEditorState extends State<_CustomEditor> {
-  late final List<String> _list = [...widget.initial];
-  final _input = TextEditingController();
-
-  @override
-  void dispose() {
-    _input.dispose();
-    super.dispose();
-  }
-
-  void _add(String t) {
-    t = t.trim();
-    if (t.length < 5 || _list.contains(t) || _list.length >= 30) return;
-    setState(() => _list.add(t));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final missing = widget.local.where((q) => !_list.contains(q)).toList();
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-            children: [
-              const TabLabel('Bu odanın kendi kartları'),
-              const SizedBox(height: 6),
-              const Text(
-                'En çok 30 kart, her biri 5-160 karakter. Seçili kategorilerle birlikte desteye karışır.',
-                style: TextStyle(color: EmuColors.inkSoft, height: 1.3),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _input,
-                maxLength: 160,
-                minLines: 1,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Yeni durum kartı…',
-                  suffixIcon: IconButton(
-                    tooltip: 'Ekle',
-                    icon: const Icon(Icons.add_circle_rounded),
-                    onPressed: _input.text.trim().length < 5
-                        ? null
-                        : () {
-                            _add(_input.text);
-                            _input.clear();
-                          },
-                  ),
-                ),
-              ),
-              if (missing.isNotEmpty)
-                TextButton.icon(
-                  onPressed: () => setState(() {
-                    for (final q in missing) {
-                      _add(q);
-                    }
-                  }),
-                  icon: const Icon(Icons.download_rounded),
-                  label: Text('Telefondaki ${missing.length} kartı ekle'),
-                ),
-              for (var i = 0; i < _list.length; i++)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_list[i]),
-                  trailing: IconButton(
-                    tooltip: 'Kartı çıkar',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => setState(() => _list.removeAt(i)),
-                  ),
-                ),
-              const SizedBox(height: 10),
-              EmuButton(
-                label: 'Kaydet',
-                onPressed: () => Navigator.of(context).pop(_list),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

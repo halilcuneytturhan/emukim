@@ -1,6 +1,14 @@
 # EmuKim: devam notu (4 Aralık 2026)
 
-## Nerede kaldık
+## 21 Aralık 2026: çok sade sürüm
+- Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
+  en komik oylaması ve rozetler kaldırıldı. Sunucuda değişiklik yok (kullanılmayan RPC'ler duruyor).
+- Açılış EmuAstro ile aynı dilde: EMU → yay → KİM, arkada "?" ve yazıyor balonlu çark.
+- **Mağazaya göndermeden önce:** yeni build al, build numarasını yükselt; App Store Connect'teki build 2,
+  7 ekran görüntüsü (`store_assets/`), Description ve Notes eski tasarımı anlatıyor. Güncel metinler `docs/` altında;
+  ekran görüntüleri yeniden çekilecek.
+
+## Nerede kaldık (4 Aralık)
 App Store Connect'te 1.0 sürüm sayfası **neredeyse hazır**. Eksik olan tek şey
 **ekran kaydı** (App Review Information → Attachment). Kayıt eklenince
 **Save → Add for Review → Submit to App Review**.

@@ -1,3 +1,4 @@
+import 'package:emukim/game/offline_game.dart';
 import 'package:emukim/main.dart';
 import 'package:emukim/screens/offline_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,80 +24,118 @@ Future<void> tapText(WidgetTester t, String text) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('ana ekran: marka, deste ve iki oyun seçeneği (küçük telefon)', (
-    t,
-  ) async {
+  testWidgets('ana ekran: oyuncular ve OYNA (küçük telefon)', (t) async {
     await pumpApp(t, const Size(320, 568));
-    expect(find.bySemanticsLabel('EmuKim'), findsOneWidget);
-    expect(find.text('Bunu kim\nyazdı?'), findsOneWidget);
-    expect(find.text('Online oyna'), findsOneWidget);
-    expect(find.text('Tek telefonda oyna'), findsOneWidget);
+    for (final n in ['Kedi', 'Tilki', 'Panda', 'OYNA', 'Online oyna']) {
+      expect(find.text(n), findsOneWidget);
+    }
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('online: anahtar yoksa anlaşılır yapılandırma mesajı', (t) async {
+  testWidgets('online: anahtar yoksa anlaşılır mesaj', (t) async {
     await pumpApp(t, const Size(360, 740));
     await tapText(t, 'Online oyna');
     expect(find.text('Online mod henüz bağlanmadı'), findsOneWidget);
   });
 
+  testWidgets('isim yazılır, aynı isim alınamaz, oyuncu çıkarılır', (t) async {
+    await pumpApp(t, const Size(360, 740));
+    await tapText(t, 'Kedi');
+    await t.enterText(find.byType(TextField), 'tilki');
+    await t.pumpAndSettle();
+    expect(find.text('Bu isim alınmış'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'Ece');
+    await t.pumpAndSettle();
+    expect(find.text('Oyundan çıkar'), findsNothing, reason: 'en az 3 kişi');
+    await tapText(t, 'Tamam');
+    expect(find.text('Ece'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Oyuncu ekle'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Kurbağa');
+    await tapText(t, 'Oyundan çıkar');
+    expect(find.text('Kurbağa'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('emukim.players'), [
+      '0|Ece',
+      '1|Tilki',
+      '2|Panda',
+    ]);
+  });
+
+  testWidgets('yarım kalan oyuna devam edilir', (t) async {
+    await pumpApp(t, const Size(320, 568));
+    await tapText(t, 'OYNA');
+    await t.tap(find.byTooltip('Kapat'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Çık');
+    expect(find.text('Yeni oyun'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await tapText(t, 'DEVAM ET');
+    expect(find.textContaining('Telefonu'), findsOneWidget);
+  });
+
   for (final size in const [Size(320, 568), Size(360, 740)]) {
-    testWidgets('tek telefonda bir tur ($size)', (t) async {
+    testWidgets('OYNA ile baştan sona maç ($size)', (t) async {
       await pumpApp(t, size);
-      await tapText(t, 'Tek telefonda oyna');
-      final fields = find.byType(TextField);
-      const names = ['Ece', 'Mert', 'Zeynep'];
-      for (var i = 0; i < 3; i++) {
-        await t.enterText(fields.at(i), names[i]);
-      }
-      await t.pump();
-      await tapText(t, 'Maçı başlat');
-      expect(find.text('Herkes bu kartı görsün'), findsOneWidget);
-      await tapText(t, 'Cevapları topla');
+      await tapText(t, 'OYNA');
+      OfflineMatch match() =>
+          t.widget<OfflineGameScreen>(find.byType(OfflineGameScreen)).match;
 
-      for (var i = 0; i < 3; i++) {
-        expect(find.textContaining('Telefonu '), findsOneWidget);
-        await tapText(t, 'Hazırım');
-        // klavye açık: alt kısım 260 pt kaplanır
-        t.view.viewInsets = FakeViewPadding(bottom: 260 * 3);
-        await t.pumpAndSettle();
-        await t.enterText(
-          find.byType(TextField),
-          'Cevap numarası $i ${'uzun' * (i == 0 ? 25 : 1)}',
-        );
-        await t.pump();
-        await tapText(t, 'Cevabı gönder');
-        t.view.resetViewInsets();
-        await t.pumpAndSettle();
-      }
+      for (var round = 1; round <= kQuickRounds; round++) {
+        for (var i = 0; i < 3; i++) {
+          expect(find.textContaining('Telefonu'), findsOneWidget);
+          await tapText(t, 'Benim!');
+          expect(
+            t.testTextInput.isVisible,
+            isTrue,
+            reason: 'klavye kendiliğinden açılır',
+          );
+          // klavye açık: alt kısım 260 pt kaplanır
+          t.view.viewInsets = const FakeViewPadding(bottom: 260 * 3);
+          await t.pumpAndSettle();
+          expect(
+            find.textContaining('gibi yaz!'),
+            round == kQuickRounds ? findsOneWidget : findsNothing,
+          );
+          await t.enterText(
+            find.byType(TextField),
+            'Cevap numarası $i ${'uzun' * (i == 0 ? 25 : 1)}',
+          );
+          await t.pump();
+          await tapText(t, 'Gönder');
+          t.view.resetViewInsets();
+          await t.pumpAndSettle();
+        }
 
-      for (var i = 0; i < 3; i++) {
-        expect(find.textContaining('Telefonu '), findsOneWidget);
-        // gizli ekran açılmadan önce önceki cevaplar görünmez
-        expect(find.textContaining('Cevap numarası'), findsNothing);
-        await tapText(t, 'Hazırım');
-        // iki kart, iki isim: sırayla eşleştir
-        final state = t.state<State<OfflineGameScreen>>(
-          find.byType(OfflineGameScreen),
+        for (var i = 0; i < 3; i++) {
+          // gizli ekran açılmadan önce önceki cevaplar görünmez
+          expect(find.textContaining('Cevap numarası'), findsNothing);
+          await tapText(t, 'Benim!');
+          final m = match();
+          final others = m.namesFor(m.currentPlayer.id).values.toList();
+          await tapText(t, others[0]);
+          // yanlış dokunuş geri alınabilir
+          await t.tap(find.byTooltip('Geri al'));
+          await t.pumpAndSettle();
+          await tapText(t, others[1]);
+          await tapText(t, others[0]); // son dokunuş kendiliğinden gönderir
+        }
+
+        for (var i = 0; i < 3; i++) {
+          await tapText(t, 'Göster');
+          await tapText(t, i < 2 ? 'Sıradaki' : 'Puanlar');
+        }
+        expect(t.takeException(), isNull);
+        await tapText(
+          t,
+          round == kQuickRounds ? 'Kim kazandı?' : 'Sonraki tur',
         );
-        final m = state.widget.match;
-        final me = m.currentPlayer.id;
-        final others = m.namesFor(me).values.toList();
-        await tapText(t, others[0]);
-        await tapText(t, others[1]);
-        await tapText(t, 'Tahmini kilitle');
       }
-      expect(find.text('Tur 1 sonuçları'), findsOneWidget);
-      // kartlar kapalı gelir; tek tek dokununca ya da hepsini birden açınca döner
-      expect(find.text('GERÇEK YAZAR'), findsNothing);
-      await tapText(t, 'Çevirmek için dokun');
-      expect(find.text('GERÇEK YAZAR'), findsOneWidget);
-      await tapText(t, 'Hepsini birden aç');
-      expect(find.text('GERÇEK YAZAR'), findsNWidgets(3));
-      await t.pump(const Duration(seconds: 3));
-      await t.pumpAndSettle();
-      expect(find.text('Sonraki tur'), findsOneWidget);
+      expect(find.text('Tekrar oyna'), findsOneWidget);
+      expect(find.textContaining('👑'), findsOneWidget);
       expect(t.takeException(), isNull);
+      await tapText(t, 'Tekrar oyna');
+      expect(find.textContaining('Telefonu'), findsOneWidget);
     });
   }
 }

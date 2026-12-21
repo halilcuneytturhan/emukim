@@ -28,24 +28,15 @@ EmuKim, arkadaşlarını yazışmasından tanıdığın bir parti kart oyunu.
 Herkes aynı durum kartını görür: "Arkadaşın gece 3'te 'uyuyor musun' yazdı. Ne cevap verirsin?" Her oyuncu kendi cevabını gizlice yazar. Sonra kartlar karışık açılır ve asıl soru gelir: Bunu kim yazdı?
 
 NASIL OYNANIR
-• 3–6 kişi, 3, 5 veya 7 tur
-• Yaz: Herkes kartı görür, tek cümlelik cevabını yazar.
-• Eşleştir: Kendi cevabın dışındaki kartları doğru kişiyle eşleştir. Her doğru tahmin 1 puan.
-• Aç: Kartlar tek tek döner. "Bunu kesin sen yazdın!" anı burada.
-• En komik cevaba oy ver, yazarı +1 puan kazansın.
-• Son tur Taklit turu: Sana çıkan arkadaşın gibi yaz, masayı kandır.
+• 3–6 kişi toplanın, OYNA'ya basın. Ayar yok, beklemek yok.
+• Yaz: Soruyu gör, cevabını gizlice yaz.
+• Tahmin et: Cevabı kim yazdıysa onun resmine dokun. Her doğru tahmin 1 puan.
+• Aç: Cevaplar tek tek açılır. "Bunu kesin sen yazdın!" anı burada.
+• Son tur: Gizlice bir arkadaşın gibi yaz, herkesi kandır.
 
 İKİ ŞEKİLDE OYNA
-• Tek telefonda: İnternet gerekmez. Telefon elden ele dolaşır; kapalı devir ekranı sayesinde kimse başkasının cevabını görmez.
+• Tek telefonda: İnternet gerekmez. Telefon elden ele dolaşır, kimse başkasının cevabını görmez.
 • Online: Herkes kendi telefonundan, 6 haneli oda koduyla ya da davet bağlantısıyla katılır.
-
-İÇİNDEKİLER
-• 150 durum kartı, 7 kategori: Arkadaş grubu, Okul, İş, Aile grubu, Flört, Günlük aksilik ve Gece modu
-• Kendi kartlarınızı yazın, maça karıştırın
-• Maç sonu rozetleri: Dedektif, Herkesi kandıran ve daha fazlası
-• "Kim kimi ne kadar tanıyor?" istatistikleri
-• En komik cevabı paylaşılabilir kart olarak gönder
-• Ses, titreşim ve konfeti (istersen kapat)
 
 GİZLİLİK
 Hesap gerekmez. Tek telefonda her şey cihazında kalır. Online modda e-posta ya da telefon numarası istenmez; odalar 24 saat sonra kendiliğinden silinir. Uygunsuz içerik filtrelenir, oyuncuları şikâyet edebilir veya engelleyebilirsin.
@@ -67,13 +58,14 @@ parti,oyun,arkadaş,kart,tahmin,grup,eğlence,kim,yazdı,soru,cevap,mesaj,toplan
 
 `store_assets/iphone_6.9/` (1290x2796, 6.9" için kabul edilen boyut), sırayla:
 
-1. Ana ekran
-2. Maç kurulumu
+**Eski tasarım; yeniden çekilecek.** Yeni sıra:
+
+1. Ana ekran (resimler ve OYNA)
+2. Telefonu ver
 3. Cevap yazma
-4. Kim yazdı? eşleştirme
-5. Kartlar açıldı
-6. Maç sonu ve rozetler
-7. İstatistikler
+4. Bunu kim yazdı?
+5. Yazar açıldı
+6. Kazanan
 
 Bunlar 390x844 çözünürlükteki ekranlardan büyütüldü; biraz yumuşak görünebilir.
 TestFlight sürümü telefona gelince iPhone'dan çekilen gerçek ekran görüntüleriyle

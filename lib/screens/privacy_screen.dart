@@ -9,6 +9,8 @@ import '../widgets/ui.dart';
 
 /// Bu telefonda tutulan anahtarlar (yalnızca EmuKim'in kendi verileri).
 const kLocalDataKeys = [
+  'emukim.players',
+  // eski sürümlerden kalanlar
   'emukim.custom.v1',
   'emukim.history.v1',
   'emukim.lastNames',
@@ -54,7 +56,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   Future<void> _deleteLocal() async {
     if (!await _confirm(
       'Bu telefondaki veriler silinsin mi?',
-      'Kayıtlı maç, istatistikler, kendi kartlarınız, oyuncu isimleri ve ayarlar silinir.',
+      'Kayıtlı oyun, oyuncu isimleri ve ayarlar silinir.',
     )) {
       return;
     }
@@ -111,7 +113,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 p(
-                  'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri, devam eden maç, istatistikler ve kendi kartlarınız. İnternete hiçbir şey gönderilmez.',
+                  'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri ve devam eden oyun. İnternete hiçbir şey gönderilmez.',
                 ),
               ],
             ),

@@ -1,6 +1,6 @@
 # EmuKim — “Bunu kim yazdı?”
 
-Türkçe mobil parti kart oyunu (Flutter, Android + iOS). 3–6 kişi, 5 tur; son tur **Taklit** turu.
+Türkçe mobil parti kart oyunu (Flutter, Android + iOS). 3–6 kişi, 3 tur; son tur **Taklit** turu.
 
 - **Tek telefonda oyna**: tamamen internetsiz. Kapalı devir ekranları, geri tuşu koruması, arka plana alınınca gizli ekranın kapanması ve kaldığı yerden devam.
 - **Online oyna**: Supabase (anonim Auth + Postgres RPC + Realtime). Oyun durumu, süreler ve puanlama sunucuda; oda sahibinin telefonu sunucu değildir.
@@ -45,12 +45,12 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 
 ## Özellikler
 
-- 150 durum kartı, 7 kategori (🌙 Gece modu paketi dahil), kategori seçimi
-- Kendi kartlarınızı yazma (Deste > Bizim kartlarımız; tek telefon maçlarına karışır)
-- 3 / 5 / 7 tur (son tur her zaman Taklit), isteğe bağlı 60 sn yazma süresi
-- "En komik" oylaması (+1), maç sonu rozetleri, konfeti, ses ve titreşim (kapatılabilir)
-- Yerel istatistik: kim kimi ne kadar doğru biliyor
-- Online: emoji tepkileri (yalnızca oda üyelerine açık özel kanal), oyuncu çıkarma, aynı odada tekrar oyna, odaya özel kendi kartlar
+- Tek sayfalık ana ekran: oyuncuların kocaman hayvan resimleri ve **OYNA**. İsim yazmak isteğe bağlı (resme dokun), + ile 6 kişiye kadar
+- Ayar yok: 3 tur, son tur Taklit ("Panda gibi yaz!"); Gece modu dışındaki tüm kartlar
+- Her ekranda tek iş: telefonu ver → yaz → resme dokunarak tahmin et → tek tek aç → puanlar
+- Konfeti, ses ve titreşim (kapatılabilir), en çok yanıltan cevabı paylaşma
+- Online: lobide herkes kendiliğinden hazır, emoji tepkileri, oyuncu çıkarma, aynı odada tekrar oyna
+- Açılış animasyonu EMU ailesiyle aynı dilde (`lib/screens/splash_screen.dart`)
 - Davet bağlantısı: `emukim://katil/123456` (uygulama yüklüyse katılma ekranını kod dolu açar)
 - Gizlilik ve veriler ekranı: telefondaki verileri silme, online verileri ve anonim hesabı silme (`PRIVACY.md` taslağı)
 - Android şekilli simge (adaptive icon) ve açılış ekranı
@@ -63,9 +63,9 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 | `lib/game/offline_game.dart` | Tek telefon maç durumu + kalıcılık |
 | `lib/game/questions.dart` | Durum kartları (sunucu seed'i buradan üretilir: `python3 tool/gen_questions_sql.py`) |
 | `lib/online/online_service.dart` | Supabase RPC + Realtime istemcisi |
-| `lib/game/history.dart` | Yerel istatistik |
 | `lib/feedback/sfx.dart` | Ses/titreşim (`assets/sounds`, kodla sentezlenmiş) |
-| `lib/widgets/` | Dosya kartları, gren/sim dokusu, nokta matris rakamlar, piksel ikonlar |
+| `lib/widgets/faces.dart` | Oyuncu resimleri (`assets/faces`, özgün çizim), alanı dolduran ızgara, sığan en büyük yazı |
+| `lib/widgets/` | Ortak düğme/sayfa, oyun ekranı parçaları |
 | `supabase/migrations/` | Şema, RLS ve sunucu fonksiyonları |
 
 Gizlilik: `answers`, `guesses`, `imitation_targets`, `room_questions` tablolarında istemciye hiçbir RLS politikası yoktur. İstemci yalnızca `get_state` RPC'si ile kendi görmeye yetkili olduğu veriyi alır: tahmin aşamasında kartlar yalnızca rastgele `card_id` + metindir (yazar, sıra, zaman yok; kendi kartı hariç), Taklit hedefi yalnızca kendi hedefidir, başkalarının tahminleri ve yazarlar ancak puanlamadan sonra `round_reveals` ile açılır. Aşama geçişleri oda satırı `FOR UPDATE` kilidi + beklenen aşama kontrolüyle idempotenttir; `round_reveals` birincil anahtarı ve `guess_locks` çift puanlamayı engeller.

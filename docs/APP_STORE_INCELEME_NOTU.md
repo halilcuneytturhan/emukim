@@ -14,16 +14,15 @@ EmuKim is an original Turkish party card game ("Bunu kim yazdı?" = "Who wrote t
 A social guessing game for groups of 3-6 friends or family members (general audience, Turkish speakers). Everyone answers the same everyday situation card (for example "Your friend has been 'typing...' for three hours. What do you write?"), the answers are shuffled, and players guess who wrote which answer. It turns a get-together into a game about how well friends know each other. The concept, 150 situation cards, artwork and code are our own work.
 
 2) HOW TO TEST (no login needed, works offline on one device)
-- Tap "Tek telefonda oyna" (Play on one phone).
-- Enter 3 player names (e.g. A, B, C) and tap "Maçı başlat". One tester can play all players by passing the phone to themselves.
-- Each player writes an answer, then matches the answers to players. Results and scores follow; the last round is the "Taklit" (imitation) round.
+- Tap the yellow "OYNA" (Play) button. Three players are ready by default (Cat, Fox, Panda); tapping a picture lets you type a name. One tester can play all players by passing the phone to themselves.
+- Each player taps "Benim!" (It's me), writes an answer and taps "Gönder" (Send). Then each player taps the picture of who they think wrote each answer. Results and scores follow; in the last of 3 rounds each player secretly imitates another player.
 This mode covers all game features without internet.
 
 3) ONLINE MODE ("Online oyna")
 Each player joins a private room on their own phone with a 6-digit code or an invite link. The app signs in anonymously; no email, phone number or real name is collected. A full online match needs 3 phones. On a single device a room can be created and the online rules dialog, the lobby, the room code, invite sharing and the report/block (flag) menu can be seen. We can provide a screen recording of a full online match on request.
 
 4) USER-GENERATED CONTENT SAFEGUARDS
-Nicknames, answers and custom cards in online rooms are visible only to players in the same private room.
+Nicknames and answers in online rooms are visible only to players in the same private room.
 - Terms of use with zero tolerance for objectionable content must be accepted before joining online play for the first time: https://halilcuneytturhan.github.io/emukim/terms.html
 - Automatic filter: offensive words are blocked on submit and masked on display.
 - Report: the flag icon at the top of every online screen reports a player with a reason. Reports are stored with a copy of the content and reviewed within 24 hours; offending content is removed and the user is blocked.
@@ -41,10 +40,10 @@ None. The app works the same in every region where it is available. The app is i
 The app does not operate in a regulated industry. All cards and artwork are original. Fonts: Plus Jakarta Sans and IBM Plex Mono (SIL Open Font License 1.1). Sound effects are our own.
 
 DATA AND PRIVACY
-Offline mode stores everything only on the device. Home screen > "Gizlilik ve veriler" (Privacy and data) offers "Bu telefondaki verileri sil" (delete data on this phone) and "Online verilerimi sil" (delete my online data, including the anonymous account). Privacy policy: https://halilcuneytturhan.github.io/emukim/privacy.html
+Offline mode stores everything only on the device. Home screen > shield icon at the top right ("Gizlilik ve veriler", Privacy and data) offers "Bu telefondaki verileri sil" (delete data on this phone) and "Online verilerimi sil" (delete my online data, including the anonymous account). Privacy policy: https://halilcuneytturhan.github.io/emukim/privacy.html
 
 CONTENT
-Everyday humorous situations (friends, family, school, work). The optional "Gece modu" (night) category has mild references to nightlife, such as one mention of "just one beer"; no sexual content, violence or gambling.
+Everyday humorous situations (friends, family, school, work). No sexual content, violence or gambling.
 
 Contact: m.oglu34@icloud.com
 ```
@@ -57,13 +56,13 @@ iPhone'da Denetim Merkezi → Ekran Kaydı. Uygulamayı silip yeniden kur, ilk
 açılıştan başla. Ses gerekmez.
 
 1. Açılış → Ana ekran.
-2. Tek telefonda oyna: 3 isim → bir tur yaz, tahmin et, sonuçları göster.
+2. OYNA → bir tur yaz, tahmin et, sonuçları göster.
 3. Online oyna: takma ad → **kurallar penceresi** → Kabul ediyorum → oda kur.
    Diğer 2 telefonla koda katıl, maçı başlat, bir tur oyna.
 4. Bayrak simgesi → bir oyuncuyu **Şikâyet et** → sebep seç → "Şikâyetin alındı"
    → **Engelle**; engellenen oyuncunun adının "Engellenen oyuncu" olduğunu göster.
 5. Bir cevaba küfür yazıp gönder → "uygunsuz ifade" uyarısını göster.
-6. Ana ekran → Gizlilik ve veriler → iki silme butonunu göster.
+6. Ana ekran → sağ üstteki kalkan simgesi → iki silme butonunu göster.
 
 ## Gönderimden önce
 

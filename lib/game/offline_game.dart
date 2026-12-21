@@ -19,12 +19,18 @@ enum OfflineStage {
 }
 
 class OfflinePlayer {
-  OfflinePlayer(this.id, this.name);
+  OfflinePlayer(this.id, this.name, [this.face = 0]);
   final String id;
   final String name;
-  Map<String, dynamic> toJson() => {'id': id, 'name': name};
-  factory OfflinePlayer.fromJson(Map<String, dynamic> j) =>
-      OfflinePlayer(j['id'] as String, j['name'] as String);
+
+  /// Hayvan resminin sırası.
+  final int face;
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'face': face};
+  factory OfflinePlayer.fromJson(Map<String, dynamic> j) => OfflinePlayer(
+    j['id'] as String,
+    j['name'] as String,
+    j['face'] as int? ?? int.parse((j['id'] as String).substring(1)),
+  );
 }
 
 /// Yerel maç durumu. Her eylemden sonra diske yazılır; uygulama kapansa bile
@@ -114,6 +120,7 @@ class OfflineMatch extends ChangeNotifier {
 
   static OfflineMatch create(
     List<String> names, {
+    List<int>? faces,
     Random? rng,
     SharedPreferences? prefs,
     MatchSettings settings = const MatchSettings(),
@@ -129,7 +136,7 @@ class OfflineMatch extends ChangeNotifier {
     }
     final players = [
       for (var i = 0; i < names.length; i++)
-        OfflinePlayer('p$i', names[i].trim()),
+        OfflinePlayer('p$i', names[i].trim(), faces?[i] ?? i),
     ];
     final m = OfflineMatch._(
       players: players,
@@ -151,12 +158,17 @@ class OfflineMatch extends ChangeNotifier {
   String questionOf(RoundResult r) => questionTexts[r.roundNo - 1];
   OfflinePlayer get currentPlayer => players[order[turn]];
   Map<String, String> get names => {for (final p in players) p.id: p.name};
+  Map<String, int> get faces => {for (final p in players) p.id: p.face};
   Map<String, int> get totals =>
       totalScores(players.map((p) => p.id).toList(), results);
   RoundResult? get lastResult => results.isEmpty ? null : results.last;
 
   String? get currentTarget =>
       isImitation ? names[targets[currentPlayer.id]] : null;
+
+  OfflinePlayer? get currentTargetPlayer => isImitation
+      ? players.firstWhere((p) => p.id == targets[currentPlayer.id])
+      : null;
 
   /// Sıradaki oyuncunun tahmin edeceği kartlar (kendi kartı hariç), sabit karışık sırada.
   List<MapEntry<String, String>> cardsFor(String playerId) {

@@ -11,6 +11,7 @@ import '../game/questions.dart';
 import '../widgets/confetti.dart';
 import '../game/rules.dart';
 import '../theme/palette.dart';
+import '../widgets/faces.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/pixel.dart';
 import '../widgets/surfaces.dart';
@@ -27,14 +28,14 @@ class FinalView extends StatefulWidget {
     required this.onExit,
     this.questionOf,
     this.onRematch,
-    this.rematchLabel = 'Aynı ekiple tekrar oyna',
+    this.faces = const {},
   });
   final List<RoundResult> results;
   final Map<String, String> names;
   final VoidCallback onExit;
   final String Function(RoundResult r)? questionOf;
   final VoidCallback? onRematch;
-  final String rematchLabel;
+  final Map<String, int> faces;
 
   @override
   State<FinalView> createState() => _FinalViewState();
@@ -63,201 +64,70 @@ class _FinalViewState extends State<FinalView> {
     );
   }
 
-  List<Widget> _awards() {
-    final awards = computeAwards(names.keys.toList(), results);
-    if (awards.isEmpty) return const [];
-    const colors = [
-      EmuColors.midnight,
-      EmuColors.burgundy,
-      EmuColors.emerald,
-      EmuColors.rose,
-    ];
-    return [
-      const TabLabel('Maçın rozetleri'),
-      const SizedBox(height: 10),
-      SizedBox(
-        height: 200,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          itemCount: awards.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (context, i) {
-            final a = awards[i];
-            return SizedBox(
-              width: 200,
-              child: FolderCard(
-                color: colors[i % colors.length],
-                showTab: false,
-                elevation: 0.5,
-                radius: 26,
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    DotMatrixText(
-                      a.value.toString().padLeft(2, '0'),
-                      dot: 3.4,
-                      color: Colors.white,
-                    ),
-                    const Spacer(),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        a.title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      a.winners.map((w) => names[w]).join(', '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      a.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    ];
-  }
-
   Widget _content(BuildContext context) {
     final totals = totalScores(names.keys.toList(), results);
     final win = winners(totals);
+    final rest = {
+      for (final e in totals.entries)
+        if (!win.contains(e.key)) e.key: e.value,
+    };
     final fool = mostFoolingAnswer(results);
-    final winText = win.length == 1
-        ? '${names[win.first]} kazandı!'
-        : 'Ortak kazananlar: ${win.map((w) => names[w]).join(', ')}';
     return EmuPage(
-      header: TopBar(title: 'Maç bitti', onClose: onExit),
-      bottom: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.onRematch != null) ...[
-            EmuButton(
-              label: widget.rematchLabel,
-              glyph: PixelGlyph.spark,
+      header: TopBar(
+        onClose: onExit,
+        trailing: fool == null
+            ? null
+            : IconButton(
+                tooltip: 'En çok yanıltan cevabı paylaş',
+                icon: const Icon(Icons.ios_share_rounded, color: EmuColors.ink),
+                onPressed: () => showShareSheet(
+                  context,
+                  question: questionOf(fool.round),
+                  answer: fool.card.text,
+                  author: names[fool.card.authorId],
+                  imitation: fool.round.isImitation,
+                ),
+              ),
+      ),
+      fillMin: 260 + 64.0 * rest.length,
+      bottom: widget.onRematch == null
+          ? null
+          : EmuButton(
+              label: 'Tekrar oyna',
+              big: true,
+              color: EmuColors.play,
               onPressed: widget.onRematch,
             ),
-            const SizedBox(height: 10),
-          ],
-          EmuButton(
-            label: 'Ana ekrana dön',
-            onPressed: onExit,
-            color: EmuColors.ink,
-          ),
-        ],
-      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const PixelIcon(
-                PixelGlyph.crown,
-                size: 34,
-                fill: EmuColors.goldLight,
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Text(winText, style: EmuText.title)),
-            ],
+          SizedBox(
+            height: 64,
+            child: AutoText(
+              win.length == 1
+                  ? '👑 ${names[win.first]} kazandı!'
+                  : '👑 Berabere!',
+              max: 36,
+            ),
           ),
-          const SizedBox(height: 14),
-          ScoreTable(totals: totals, names: names, highlight: win),
-          const SizedBox(height: 22),
-          ..._awards(),
-          const SizedBox(height: 22),
-          if (fool != null) ...[
-            const TabLabel('En çok kişiyi yanıltan cevap'),
-            const SizedBox(height: 10),
-            FolderCard(
-              color: fool.round.isImitation ? EmuColors.gold : EmuColors.rose,
-              gold: fool.round.isImitation,
-              tabLabel: '${fool.card.wrongCount} KİŞİ YANILDI',
-              tabWidth: 160,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    questionOf(fool.round),
-                    style: const TextStyle(fontSize: 13, height: 1.3),
+          Expanded(
+            flex: 5,
+            child: FillGrid(
+              children: [
+                for (final id in win)
+                  FaceTile(
+                    face: widget.faces[id] ?? 0,
+                    name: '${names[id]} · ${totals[id]}',
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '“${fool.card.text}”',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Yazan: ${names[fool.card.authorId]}',
-                    style: EmuText.tab(EmuColors.ink),
-                  ),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: 14),
-            EmuButton(
-              label: 'Bu cevabı paylaş',
-              glyph: PixelGlyph.spark,
-              color: EmuColors.midnight,
-              onPressed: () => showShareSheet(
-                context,
-                question: questionOf(fool.round),
-                answer: fool.card.text,
-                author: names[fool.card.authorId],
-                imitation: fool.round.isImitation,
-              ),
+          ),
+          if (rest.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Expanded(
+              flex: 1 + rest.length,
+              child: ScoreRows(totals: rest, names: names, faces: widget.faces),
             ),
-          ] else
-            const Text(
-              'Bu maçta kimse yanılmadı. Birbirinizi çok iyi tanıyorsunuz!',
-            ),
-          const SizedBox(height: 20),
-          const TabLabel('Diğer cevaplar'),
-          const SizedBox(height: 6),
-          for (final r in results)
-            for (final c in r.cards)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  '“${c.text}”',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text('${names[c.authorId]} · Tur ${r.roundNo}'),
-                trailing: IconButton(
-                  tooltip: 'Paylaş',
-                  icon: const Icon(Icons.ios_share_rounded),
-                  onPressed: () => showShareSheet(
-                    context,
-                    question: questionOf(r),
-                    answer: c.text,
-                    author: names[c.authorId],
-                    imitation: r.isImitation,
-                  ),
-                ),
-              ),
+          ],
         ],
       ),
     );
@@ -420,12 +290,14 @@ class ShareCardImage extends StatelessWidget {
                     children: [
                       EmuLogo(size: 40),
                       SizedBox(width: 10),
-                      Text(
-                        'Bunu kim yazdı?',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: EmuColors.ink,
+                      Expanded(
+                        child: Text(
+                          'Bunu kim yazdı?',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: EmuColors.ink,
+                          ),
                         ),
                       ),
                     ],

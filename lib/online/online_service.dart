@@ -135,6 +135,7 @@ class OnlineState {
   final Duration _skew; // sunucu saati - cihaz saati
 
   bool get isHost => hostId == me;
+  Map<String, int> get faces => {for (final (i, p) in players.indexed) p.id: i};
   Map<String, String> get names => {for (final p in players) p.id: p.nickname};
 
   /// Sunucunun belirlediği bitiş zamanına kalan saniye.
@@ -201,12 +202,27 @@ class OnlineService extends ChangeNotifier {
     }
   }
 
-  Future<String> createRoom(String nickname) async {
+  Future<String> createRoom(
+    String nickname, {
+    required int rounds,
+    required List<String> categories,
+  }) async {
     _guard(nickname);
     final r = await _rpc<Map<String, dynamic>>('create_room', {
       'p_nickname': nickname,
     });
-    return r['room_id'] as String;
+    final roomId = r['room_id'] as String;
+    try {
+      // Ayar ekranı yok: herkes aynı kısa maçı oynar.
+      await _rpc<dynamic>('set_room_options', {
+        'p_room': roomId,
+        'p_round_count': rounds,
+        'p_categories': categories,
+      });
+    } catch (_) {
+      // oda kuruldu; sunucunun varsayılan ayarlarıyla da oynanır
+    }
+    return roomId;
   }
 
   Future<String> joinRoom(String code, String nickname) async {
@@ -339,18 +355,8 @@ class OnlineService extends ChangeNotifier {
   });
   Future<void> nextRound() => _act('next_round', {'p_round': state!.roundNo});
   Future<void> tick() => _act('tick', {});
-  Future<void> setOptions(int rounds, List<String> categories) => _act(
-    'set_room_options',
-    {'p_round_count': rounds, 'p_categories': categories},
-  );
-  Future<void> voteFunny(String cardId) =>
-      _act('vote_funny', {'p_round': state!.roundNo, 'p_card': cardId});
   Future<void> kick(String userId) => _act('kick_player', {'p_user': userId});
   Future<void> rematch() => _act('rematch', {});
-  Future<void> setCustom(List<String> list) async {
-    list.forEach(_guard);
-    await _act('set_room_custom', {'p_list': list});
-  }
 
   /// Oyuncuyu şikâyet eder. Sunucu, o oyuncunun bu odadaki takma adını ve
   /// cevaplarını şikâyet kaydına kopyalar (incelemek için).

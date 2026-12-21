@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:emukim/game/history.dart';
 import 'package:emukim/game/offline_game.dart';
 import 'package:emukim/game/questions.dart';
 import 'package:emukim/game/rules.dart';
@@ -8,7 +7,6 @@ import 'package:emukim/main.dart';
 import 'package:emukim/feedback/sfx.dart';
 import 'package:emukim/online/invite_links.dart';
 import 'package:emukim/screens/final_view.dart';
-import 'package:emukim/screens/offline_screens.dart';
 import 'package:emukim/screens/privacy_screen.dart';
 import 'package:emukim/screens/splash_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,39 +116,6 @@ void main() {
     },
   );
 
-  test('ödüller ve yerel istatistik', () async {
-    final rounds = [
-      scoreRound(
-        roundNo: 1,
-        questionId: 0,
-        players: ['a', 'b', 'c'],
-        answers: {'a': 'A', 'b': 'B', 'c': 'C'},
-        cardIds: {'a': 'ka', 'b': 'kb', 'c': 'kc'},
-        guesses: {
-          'a': {'kb': 'b', 'kc': 'c'},
-          'b': {'ka': 'c', 'kc': 'a'},
-          'c': {'ka': 'b', 'kb': 'a'},
-        },
-      ).withFunny('kc'),
-    ];
-    final awards = {
-      for (final a in computeAwards(['a', 'b', 'c'], rounds)) a.title: a,
-    };
-    expect(awards['Dedektif']!.winners, ['a']);
-    expect(awards['Herkesi kandıran']!.winners, ['a']);
-    expect(awards['Komedyen']!.winners, ['c']);
-
-    final h = MatchHistory(0, {});
-    h.addMatch({'a': 'Ece', 'b': 'Mert', 'c': 'Can'}, rounds);
-    final ece = h.stats.firstWhere(
-      (s) => s.guesser == 'ece' && s.author == 'mert',
-    );
-    expect((ece.correct, ece.total), (1, 1));
-    final prefs = await SharedPreferences.getInstance();
-    await h.save(prefs);
-    expect((await MatchHistory.load(prefs)).matches, 1);
-  });
-
   testWidgets('büyük yazı boyutu (1.3x) ve küçük ekranda taşma yok', (t) async {
     t.view.physicalSize = const Size(320, 568) * 3;
     t.view.devicePixelRatio = 3;
@@ -161,13 +126,19 @@ void main() {
     await t.pumpWidget(const EmuKimApp());
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    await t.tap(find.byTooltip('Deste'));
+    // altı oyuncuyla da sığar
+    for (var i = 0; i < 3; i++) {
+      await t.tap(find.bySemanticsLabel('Oyuncu ekle'));
+      await t.pumpAndSettle();
+    }
+    expect(t.takeException(), isNull);
+    expect(find.text('Ayı'), findsOneWidget);
+    expect(find.bySemanticsLabel('Oyuncu ekle'), findsNothing);
+    await t.tap(find.text('OYNA'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    await t.tap(find.byTooltip('Kurallar'));
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    await t.pumpWidget(const MaterialApp(home: OfflineSetupScreen()));
+    await t.tap(find.text('Benim!'));
+    t.view.viewInsets = const FakeViewPadding(bottom: 260 * 3);
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
@@ -178,7 +149,7 @@ void main() {
       await t.pumpWidget(const EmuKimApp());
       await t.pump(const Duration(milliseconds: 1200));
       expect(find.bySemanticsLabel('EmuKim'), findsWidgets);
-      expect(find.textContaining('Bunu'), findsOneWidget);
+      expect(find.text('K'), findsOneWidget);
       expect(find.text('Online oyna'), findsNothing);
       await t.tap(find.byType(SplashScreen));
       await t.pumpAndSettle();
@@ -238,6 +209,10 @@ void main() {
       );
       await t.pump(const Duration(seconds: 5));
       expect(t.takeException(), isNull);
+      expect(find.textContaining('Ece kazandı'), findsOneWidget);
+      await t.tap(find.byTooltip('En çok yanıltan cevabı paylaş'));
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
       expect(find.text('Bizim özel kartımız: ne yazarsın?'), findsOneWidget);
     },
   );

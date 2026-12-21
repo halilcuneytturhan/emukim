@@ -1,0 +1,179 @@
+import 'package:emukim/feedback/sfx.dart';
+import 'package:emukim/online/online_service.dart';
+import 'package:emukim/screens/online_screens.dart';
+import 'package:emukim/theme/palette.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Sunucuya bağlanmayan servis: durumu test verir, çağrıları kaydeder.
+class FakeService extends OnlineService {
+  FakeService()
+    : super(
+        SupabaseClient(
+          'http://localhost',
+          'test',
+          authOptions: const AuthClientOptions(autoRefreshToken: false),
+        ),
+      );
+  final calls = <String>[];
+  Map<String, String>? sent;
+
+  void push(Map<String, dynamic> json) {
+    state = OnlineState.fromJson(json, receivedAt: DateTime.now().toUtc());
+    notifyListeners();
+  }
+
+  @override
+  Future<void> open(String roomId) async {}
+  @override
+  void close() {}
+  @override
+  Future<void> setReady(bool ready) async => calls.add('ready');
+  @override
+  Future<void> start() async => calls.add('start');
+  @override
+  Future<void> nextRound() async => calls.add('next');
+  @override
+  Future<void> submitGuesses(Map<String, String> g) async => sent = g;
+}
+
+Map<String, dynamic> room(
+  String phase, {
+  int players = 6,
+  bool ready = true,
+  Map<String, dynamic> extra = const {},
+}) => {
+  'room': {
+    'id': 'r',
+    'code': '123456',
+    'host_id': 'u0',
+    'status': phase == 'lobby' ? 'lobby' : 'playing',
+    'round_no': 1,
+    'round_count': 3,
+    'phase': phase,
+    'question': 'Kargocu gelmedi ama geldim diyor. Ne yazarsın?',
+    'is_imitation': false,
+    'answers_count': 2,
+    'guesses_count': 1,
+    'player_count': players,
+    'state_version': 1,
+  },
+  'me': 'u0',
+  'players': [
+    for (var i = 0; i < players; i++)
+      {
+        'user_id': 'u$i',
+        'nickname': 'Oyuncu $i',
+        'seat': i,
+        'is_ready': ready,
+        'score': i,
+      },
+  ],
+  ...extra,
+};
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    Fx.soundOn.value = false;
+  });
+
+  Future<FakeService> pump(WidgetTester t) async {
+    t.view.physicalSize = const Size(320, 568) * 3;
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final svc = FakeService();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildEmuTheme(),
+        home: OnlineRoomScreen(service: svc, roomId: 'r'),
+      ),
+    );
+    return svc;
+  }
+
+  Future<void> settle(WidgetTester t) async {
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.takeException(), isNull);
+  }
+
+  testWidgets('lobi: kendiliğinden hazır olunur, 3 kişiyle başlar', (t) async {
+    final svc = await pump(t);
+    svc.push(room('lobby', players: 2, ready: false));
+    await settle(t);
+    expect(svc.calls, ['ready']);
+    expect(find.text('En az 3 kişi'), findsOneWidget);
+    svc.push(room('lobby'));
+    await settle(t);
+    await t.tap(find.text('BAŞLA'));
+    await settle(t);
+    expect(svc.calls.last, 'start');
+    expect(find.byTooltip('Oyuncuyu şikâyet et veya engelle'), findsOneWidget);
+  });
+
+  testWidgets('yazma, bekleme, tahmin (6 kişi, küçük telefon)', (t) async {
+    final svc = await pump(t);
+    svc.push(room('writing'));
+    await settle(t);
+    expect(find.text('Gönder'), findsOneWidget);
+    svc.push(room('writing', extra: {'my_answer': 'x'}));
+    await settle(t);
+    expect(find.text('2/6 hazır'), findsOneWidget);
+    svc.push(
+      room(
+        'guessing',
+        extra: {
+          'cards': [
+            for (var i = 1; i < 6; i++) {'card_id': 'c$i', 'text': 'cevap $i'},
+          ],
+        },
+      ),
+    );
+    await settle(t);
+    for (var i = 1; i < 6; i++) {
+      await t.ensureVisible(find.text('Oyuncu $i'));
+      await t.tap(find.text('Oyuncu $i'));
+      await settle(t);
+    }
+    expect(svc.sent, {for (var i = 1; i < 6; i++) 'c$i': 'u$i'});
+  });
+
+  testWidgets('sonuç: yazar kendiliğinden açılır, sonra puanlar', (t) async {
+    final svc = await pump(t);
+    svc.push(
+      room(
+        'reveal',
+        extra: {
+          'reveals': [
+            {
+              'round_no': 1,
+              'cards': [
+                {
+                  'card_id': 'c1',
+                  'text': 'geldim ya',
+                  'author_id': 'u1',
+                  'guesses': {
+                    for (final i in [0, 2, 3, 4, 5]) 'u$i': 'u1',
+                  },
+                },
+              ],
+              'points': {'u0': 1},
+            },
+          ],
+        },
+      ),
+    );
+    await settle(t);
+    await t.pump(const Duration(seconds: 1));
+    await settle(t);
+    expect(find.text('Oyuncu 1'), findsOneWidget);
+    await t.tap(find.text('Puanlar'));
+    await settle(t);
+    await t.tap(find.text('Sonraki tur'));
+    await settle(t);
+    expect(svc.calls.last, 'next');
+  });
+}
