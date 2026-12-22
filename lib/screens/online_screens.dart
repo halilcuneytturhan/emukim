@@ -835,10 +835,10 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
               busy: _busy,
               onPressed: canStart ? () => _do(svc.start) : null,
             )
-          : const SizedBox(
+          : SizedBox(
               height: 60,
               child: AutoText(
-                'Birazdan başlıyor…',
+                enough ? 'Birazdan başlıyor…' : 'Arkadaşlar bekleniyor…',
                 max: 19,
                 color: EmuColors.inkSoft,
               ),
@@ -886,7 +886,8 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                 for (final p in s.players)
                   FaceTile(
                     face: s.faces[p.id] ?? 0,
-                    name: p.id == s.me ? '${p.nickname} (sen)' : p.nickname,
+                    name: p.nickname,
+                    note: p.id == s.me ? 'sen' : null,
                     dim: !p.online,
                     badge: s.isHost && p.id != s.me
                         ? IconButton(
