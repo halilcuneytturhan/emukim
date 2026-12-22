@@ -46,7 +46,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               onPressed: () => Navigator.pop(c, true),
               child: const Text(
                 'Sil',
-                style: TextStyle(color: EmuColors.burgundy),
+                style: TextStyle(color: EmuColors.roseLight),
               ),
             ),
           ],
@@ -74,7 +74,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   Future<void> _deleteOnline() async {
     if (!await _confirm(
       'Online verilerin silinsin mi?',
-      'Tüm odalardan çıkarılırsın; cevapların, tahminlerin ve oyların sunucudan silinir. Anonim hesabın da silinir.',
+      'Tüm odalardan çıkarılırsın; cevapların ve tahminlerin sunucudan silinir. Anonim hesabın da silinir.',
     )) {
       return;
     }
@@ -84,7 +84,12 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       await svc.deleteMyData();
       if (mounted) showEmuSnack(context, 'Online verilerin silindi.');
     } catch (e) {
-      if (mounted) showEmuSnack(context, 'Silinemedi: $e');
+      if (mounted) {
+        showEmuSnack(
+          context,
+          'Silinemedi. İnternetini kontrol edip tekrar dene.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -117,7 +122,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               children: [
                 h('Tek telefon'),
                 p(
-                  'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri ve devam eden oyun. İnternete hiçbir şey gönderilmez.',
+                  'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri, seçilen hayvanlar ve devam eden oyun. İnternete hiçbir şey gönderilmez.',
                 ),
               ],
             ),
@@ -129,7 +134,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               children: [
                 h('Online'),
                 p(
-                  'Online oynarken e-posta ya da telefon numarası istenmez; anonim bir oturum açılır. Sunucuda takma adın, odadaki cevapların, tahminlerin ve oyların tutulur.',
+                  'Online oynarken e-posta ya da telefon numarası istenmez; anonim bir oturum açılır. Sunucuda takma adın, seçtiğin hayvan, odadaki cevapların ve tahminlerin tutulur.',
                 ),
                 p(
                   'Cevapların sonuç anına kadar diğer oyunculara gösterilmez. Odalar 24 saat hareketsiz kalınca otomatik silinir.',

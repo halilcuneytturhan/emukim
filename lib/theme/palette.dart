@@ -83,6 +83,15 @@ ThemeData buildEmuTheme() {
         fontWeight: FontWeight.w600,
       ),
     ),
+    // düğme yazıları koyu zeminde okunur olsun
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: EmuColors.label),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: EmuColors.lavender,
+      selectionHandleColor: EmuColors.lavender,
+      selectionColor: Color(0x66AC91FA),
+    ),
     dialogTheme: const DialogThemeData(backgroundColor: EmuColors.surface),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: EmuColors.paper,

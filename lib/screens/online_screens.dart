@@ -26,7 +26,7 @@ const _termsKey = 'emukim.online_terms_v1';
 /// Online kullanım kuralları (App Store 1.2: uygunsuz içeriğe sıfır tolerans).
 /// Tam metin: https://halilcuneytturhan.github.io/emukim/terms.html
 const onlineTermsText =
-    'Online oyunda yazdığın takma ad, cevaplar ve kartlar odadaki diğer '
+    'Online oyunda yazdığın takma ad ve cevaplar odadaki diğer '
     'oyunculara gösterilir. Katılarak şu kurallara uymayı kabul edersin:\n\n'
     '• Küfür, hakaret, nefret söylemi, ayrımcılık, cinsel içerik, taciz, '
     'tehdit ve yasa dışı içerik yasaktır. Uygunsuz içeriğe ve kötü niyetli '
@@ -145,7 +145,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
     final svc = _svc;
     if (svc == null) return;
     if (_nickname.isEmpty) {
-      showEmuSnack(context, 'Önce ismini yaz.');
+      showEmuSnack(context, 'Önce takma adını yaz.');
       return;
     }
     if (!await _ensureTerms()) return;
@@ -167,7 +167,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
     } on OnlineException catch (e) {
       if (mounted) showEmuSnack(context, e.message);
     } catch (e) {
-      if (mounted) showEmuSnack(context, 'Bağlantı hatası: $e');
+      if (mounted) showEmuSnack(context, 'Bağlantı hatası, tekrar dene.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -202,7 +202,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                         decoration: const InputDecoration(
-                          hintText: 'İsmin',
+                          hintText: 'Takma adın',
                           counterText: '',
                         ),
                         onChanged: (_) => setState(() {}),
@@ -411,7 +411,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         text:
             'EmuKim\'de bana katıl! "Bunu kim yazdı?"\n'
             'Bağlantı: ${InviteLinks.linkFor(s.code)}\n'
-            'Ya da uygulamada Online oyna > Kodla katıl: ${s.code}',
+            'Ya da uygulamada Online oyna\'ya bas, oda kodunu yaz: ${s.code}',
         subject: 'EmuKim oda kodu',
       ),
     );
@@ -425,6 +425,31 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
       } catch (_) {}
     }
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Maç sürerken çıkış: koltuk korunur, girişteki "Odana dön" ile dönülür.
+  Future<void> _exitMatch() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Oyundan çık?'),
+        content: const Text(
+          'Maç sensiz sürer. Bitmeden Online oyna > Odana dön ile '
+          'geri gelebilirsin.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Çık'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _confirmKick(OnlinePlayer p) async {
@@ -476,6 +501,9 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
     }
     return PopScope(
       canPop: s == null || s.status != 'playing',
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exitMatch();
+      },
       child: Stack(
         children: [
           _page(s),
@@ -502,7 +530,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
               padding: const EdgeInsets.only(top: 80),
               child: Center(
                 child: svc.error == null
-                    ? const CircularProgressIndicator(color: EmuColors.purple)
+                    ? const CircularProgressIndicator(color: EmuColors.lavender)
                     : Text(svc.error!, textAlign: TextAlign.center),
               ),
             ),
@@ -511,6 +539,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   }
 
   Widget _header(OnlineState s) => TopBar(
+    onClose: _exitMatch,
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -519,7 +548,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
             padding: EdgeInsets.only(right: 8),
             child: Icon(
               Icons.wifi_off_rounded,
-              color: EmuColors.burgundy,
+              color: EmuColors.roseLight,
               size: 20,
             ),
           ),
@@ -683,6 +712,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           targetFace: s.faces[s.myTarget] ?? 0,
           header: _header(s),
           busy: _busy,
+          secondsLeft: s.secondsLeft(),
           onSubmit: (t) => _do(() => svc.submitAnswer(t)),
         );
       case 'guessing':
@@ -739,6 +769,9 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           faces: s.faces,
           onExit: () => Navigator.of(context).pop(),
           onRematch: s.isHost ? () => _do(svc.rematch) : null,
+          waitingNote: s.isHost
+              ? null
+              : 'Yeni maçı ${s.names[s.hostId] ?? 'oda sahibi'} başlatabilir',
         );
     }
   }

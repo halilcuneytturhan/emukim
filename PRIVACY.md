@@ -1,16 +1,16 @@
 # EmuKim Gizlilik Politikası
 
-_Sürüm 1.0 · Yürürlük: 1 Aralık 2026 · Yayınlanan metin: https://halilcuneytturhan.github.io/emukim/privacy.html_
+_Sürüm 1.1 · Yürürlük: 22 Aralık 2026 · Yayınlanan metin: https://halilcuneytturhan.github.io/emukim/privacy.html_
 
 ## Toplanan veriler
 
-**Tek telefonda oyun:** Oyuncu isimleri, devam eden maç, istatistikler, kendi yazdığınız kartlar ve ayarlar
+**Tek telefonda oyun:** Oyuncu isimleri, seçilen hayvanlar, devam eden maç ve ayarlar
 yalnızca cihazınızda saklanır. Hiçbir veri internete gönderilmez.
 
 **Online oyun:** E-posta, telefon numarası veya gerçek ad istenmez. Uygulama anonim bir oturum açar.
 Sunucuda (Supabase) şunlar tutulur:
-- Seçtiğiniz takma ad
-- Oyun sırasında yazdığınız cevaplar, tahminleriniz ve "en komik" oylarınız
+- Seçtiğiniz takma ad ve hayvan
+- Oyun sırasında yazdığınız cevaplar ve tahminleriniz
 - Oda kodu, skorlar ve son görülme zamanı
 
 **Şikâyetler:** Bir oyuncuyu şikâyet ettiğinde iki tarafın anonim kimliği, oda kodu, sebep ve şikâyet edilen oyuncunun o odadaki takma adı ve cevaplarının kopyası incelenmek üzere en fazla 90 gün saklanır. Engellenen oyuncu listesi yalnızca cihazda tutulur.
@@ -30,7 +30,7 @@ Veriler satılmaz, reklam veya profil çıkarma amacıyla kullanılmaz.
 
 Uygulamada **Ana ekran > Gizlilik ve veriler** bölümünden:
 - **Bu telefondaki verileri sil:** cihazdaki tüm EmuKim verilerini siler.
-- **Online verilerimi sil:** sizi tüm odalardan çıkarır, cevaplarınızı, tahminlerinizi ve oylarınızı sunucudan siler
+- **Online verilerimi sil:** sizi tüm odalardan çıkarır, cevaplarınızı ve tahminlerinizi sunucudan siler
   ve anonim hesabınızı kaldırır.
 
 ## İletişim

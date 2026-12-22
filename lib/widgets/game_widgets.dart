@@ -21,6 +21,7 @@ class AnswerComposer extends StatefulWidget {
     this.targetFace = 0,
     this.busy = false,
     this.header,
+    this.secondsLeft,
   });
 
   final String question;
@@ -30,6 +31,9 @@ class AnswerComposer extends StatefulWidget {
   final int targetFace;
   final bool busy;
   final Widget? header;
+
+  /// Online: süre biterken yazılmış cevap kendiliğinden gönderilir.
+  final int? secondsLeft;
   final ValueChanged<String> onSubmit;
 
   @override
@@ -38,6 +42,20 @@ class AnswerComposer extends StatefulWidget {
 
 class _AnswerComposerState extends State<AnswerComposer> {
   final _c = TextEditingController();
+  bool _autoSent = false;
+
+  @override
+  void didUpdateWidget(AnswerComposer old) {
+    super.didUpdateWidget(old);
+    final left = widget.secondsLeft;
+    if (left == null || left > 2 || _autoSent || widget.busy) return;
+    final text = _c.text.trim();
+    if (text.isEmpty) return;
+    _autoSent = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onSubmit(text);
+    });
+  }
 
   @override
   void dispose() {

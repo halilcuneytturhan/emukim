@@ -27,6 +27,7 @@ class FinalView extends StatefulWidget {
     required this.onExit,
     this.questionOf,
     this.onRematch,
+    this.waitingNote,
     this.faces = const {},
   });
   final List<RoundResult> results;
@@ -34,6 +35,9 @@ class FinalView extends StatefulWidget {
   final VoidCallback onExit;
   final String Function(RoundResult r)? questionOf;
   final VoidCallback? onRematch;
+
+  /// Yeni maçı başlatamayan oyuncuya düğme yerine gösterilen not.
+  final String? waitingNote;
   final Map<String, int> faces;
 
   @override
@@ -89,7 +93,16 @@ class _FinalViewState extends State<FinalView> {
       ),
       fillMin: 330 + ScoreRows.rowHeight * rest.length,
       bottom: widget.onRematch == null
-          ? null
+          ? (widget.waitingNote == null
+                ? null
+                : SizedBox(
+                    height: 50,
+                    child: AutoText(
+                      widget.waitingNote!,
+                      max: 17,
+                      color: EmuColors.inkSoft,
+                    ),
+                  ))
           : EmuButton(label: 'Tekrar oyna', onPressed: widget.onRematch),
       child: Column(
         children: [

@@ -39,6 +39,8 @@ class FakeService extends OnlineService {
   Future<void> nextRound() async => calls.add('next');
   @override
   Future<void> submitGuesses(Map<String, String> g) async => sent = g;
+  @override
+  Future<void> submitAnswer(String text) async => calls.add('answer:$text');
 }
 
 Map<String, dynamic> room(
@@ -139,6 +141,58 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.bySemanticsLabel('Penguen'), findsOneWidget);
+  });
+
+  test('odadan çıkarılan oyuncu sonraki odaya girebilir', () {
+    final svc = OnlineService(
+      SupabaseClient(
+        'http://localhost',
+        'test',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      ),
+    )..removed = true;
+    svc.close();
+    expect(svc.removed, isFalse);
+  });
+
+  testWidgets('maçtan çıkılabilir, önce sorulur', (t) async {
+    final svc = await pump(t);
+    svc.push(room('guessing', extra: {'guess_locked': true}));
+    await settle(t);
+    await t.tap(find.byTooltip('Kapat'));
+    await settle(t);
+    expect(find.text('Oyundan çık?'), findsOneWidget);
+    await t.tap(find.text('Vazgeç'));
+    await settle(t);
+    expect(find.text('1/6 hazır'), findsOneWidget);
+    await t.tap(find.byTooltip('Kapat'));
+    await settle(t);
+    await t.tap(find.text('Çık'));
+    await settle(t);
+    expect(find.byType(OnlineRoomScreen), findsNothing);
+  });
+
+  testWidgets('süre biterken yazılan cevap bir kez gönderilir', (t) async {
+    final svc = await pump(t);
+    void left(int seconds) {
+      final json = room('writing');
+      (json['room'] as Map)['phase_ends_at'] = DateTime.now()
+          .toUtc()
+          .add(Duration(seconds: seconds))
+          .toIso8601String();
+      svc.push(json);
+    }
+
+    left(40);
+    await settle(t);
+    await t.enterText(find.byType(TextField), 'yoldayım');
+    await settle(t);
+    expect(svc.calls, isEmpty);
+    left(1);
+    await settle(t);
+    left(1);
+    await settle(t);
+    expect(svc.calls, ['answer:yoldayım']);
   });
 
   testWidgets('lobi: kendiliğinden hazır olunur, 3 kişiyle başlar', (t) async {

@@ -351,7 +351,7 @@ class OnlineService extends ChangeNotifier {
       error = e.message;
       notifyListeners();
     } catch (e) {
-      error = '$e';
+      error = 'Bağlantı kurulamadı. İnternetini kontrol et.';
       notifyListeners();
     } finally {
       _refreshing = false;
@@ -431,6 +431,9 @@ class OnlineService extends ChangeNotifier {
     _channel?.unsubscribe();
     _channel = null;
     state = null;
+    // aynı servis sonraki odada da kullanılır
+    removed = false;
+    error = null;
   }
 
   @override

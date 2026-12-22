@@ -8,6 +8,8 @@
   dokusunda; lacivert gradyan zemin, cam yüzeyler, krem ana düğme ve mesaj balonu. Pano: `docs/ekranlar/00_pano.png`.
 - İsimler: oyuncu adı her ekranda krem etikette. 12 hayvan var, herkes kendininkini seçer. Online'da hayvan,
   takma adın başında emoji olarak gider ("🦊 Ece", `lib/online/face_nick.dart`); sunucuda değişiklik yok.
+- 22 Aralık kontrolü: online maçta çıkış düğmesi, odadan atılınca yeni odaya girememe hatası, süre biterken yazılan
+  cevabın kendiliğinden gitmesi, uygulama dili Türkçe bildirimi (Info.plist), okunmayan düğme yazıları düzeltildi.
 - **Mağaza dosyaları hazır:** yeni ekran görüntüleri `store_assets/`, metinler `docs/`. Kalanlar (elle):
   1. Codemagic → main'den yeni build başlat (build numarasını Codemagic verir, otomatik tetikleme yok).
   2. TestFlight'tan 3 telefonla bir online maç dene (hayvan seçimi yeni).
