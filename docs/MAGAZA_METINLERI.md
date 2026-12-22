@@ -79,4 +79,4 @@ Eskiler (User ID, Other User Content) aynen kalır. Yaş derecelendirmesinde "Ad
 7. Online oda
 
 21 Aralık 2026 tasarımı; uygulamanın kendi ekranlarından, örnek isimlerle, tam çözünürlükte çekildi.
-App Store Connect'teki eski 7 görüntü silinip bunlar yüklenecek.
+22 Aralık'ta `iphone_6.3` takımı App Store Connect'e yüklendi, eski 7 görüntü kaldırıldı.

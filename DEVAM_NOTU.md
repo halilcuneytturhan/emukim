@@ -5,17 +5,18 @@ Sade sürüm, yeni logo ve 22 Aralık online düzeltmeleri main'de. Hepsi birle�
 temiz, testlerin hepsi geçti. **Yeni build'in alındığına ve App Store'a gönderim yapıldığına
 dair repoda kayıt yok**; notta geçen son build, eski tasarımlı Build 2.
 
-Gizlilik metni 1.1 (22 Aralık) canlı sitede. Site `halilcuneytturhan/halilcuneytturhan.github.io` reposunun
+Gizlilik metni 1.2 (reklamlı, 22 Aralık) canlı sitede. Site `halilcuneytturhan/halilcuneytturhan.github.io` reposunun
 `emukim/` klasöründen yayınlanır; `docs/site/` değişince 3 dosya oraya da kopyalanıp push edilir.
 Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 
 ## Sıradaki adımlar
-1. Codemagic → main'den yeni build başlat (elle; build numarasını Codemagic verir).
+1. Codemagic → emukim → Environment variables: `SUPABASE_ANON_KEY` ekle (grup `emukim_supabase`; URL girildi),
+   sonra main'den `ios-app-store` build'ini başlat.
 2. TestFlight'tan 3 telefonla baştan sona bir online maç dene (hayvan seçimi yeni); şikâyetin `reports`
    tablosuna düştüğüne bak.
-3. App Store Connect 1.0 sayfası: eski 7 görüntüyü `store_assets/` içindekilerle değiştir, Description'ı
-   `docs/MAGAZA_METINLERI.md`'den, Notes'u `docs/APP_STORE_INCELEME_NOTU.md`'den yapıştır, Build 2 yerine
-   yeni build'i seç.
+3. App Store Connect 1.0 sayfası: 7 yeni görüntü, Description ve Notes girildi (22 Aralık). Kalan: Build 2
+   yerine yeni build'i seç; App Privacy'ye reklam verilerini ekle ve yaş derecelendirmesinde Advertising = Yes
+   (tablo `docs/MAGAZA_METINLERI.md`'de).
 4. Version Release: **Manually release** → Save → Add for Review → Submit.
    Ekran kaydı şart değil: inceleme notu 5 Aralık'ta kayıtsız gönderime göre düzeltildi, "istenirse veririz"
    diyor. Çekilecekse liste aynı dosyanın sonunda.
@@ -34,7 +35,7 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 - Yayından sonra: AdMob → uygulama ayarları → App Store kaydını bağla (o zamana kadar "Sınırlı reklam sunumu").
 - İkon: EmuLabs/Açık Artırma düzeni, aksesuarlı karakterler. `python tool/make_icon.py` (Blender gerekmez).
 - Codemagic yeni hesapta: emukim eklendi, "EmuKim App Store" profili alındı, build numarası sayaç + 100.
-  `emukim_supabase` grubu (URL + anon key) bu hesapta yeniden girilmeli, yoksa build durur.
+  `emukim_supabase` grubunda URL var, anon key girilmeli; yoksa build durur.
 
 ## 21 Aralık 2026: çok sade sürüm
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,

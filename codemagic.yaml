@@ -62,4 +62,5 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Yalnız yükler. true olursa dış testçi incelemesine de gönderir (EmuLabs ile aynı).
+        submit_to_testflight: false
