@@ -189,6 +189,10 @@ class OnlineService extends ChangeNotifier {
   Timer? _poll;
   bool _refreshing = false;
   bool _again = false;
+
+  /// Oda her açılıp kapandığında artar; eski odanın geç gelen cevapları
+  /// böylece yok sayılır.
+  int _session = 0;
   String? error;
 
   /// Odadan çıkarıldıysa true (oda sahibi tarafından).
@@ -260,8 +264,10 @@ class OnlineService extends ChangeNotifier {
   }
 
   Future<void> open(String roomId) async {
-    await _subscribe(roomId);
+    final session = _newSession();
+    await _subscribe(roomId, session);
     await refresh(roomId);
+    if (session != _session) return; // bu arada kapandı
     // Realtime kaçırılırsa veya süre dolarsa diye düşük sıklıkta yoklama + tick
     _poll?.cancel();
     _poll = Timer.periodic(
@@ -270,8 +276,17 @@ class OnlineService extends ChangeNotifier {
     );
   }
 
-  Future<void> _subscribe(String roomId) async {
-    await _channel?.unsubscribe();
+  int _newSession() {
+    _refreshing = false;
+    _again = false;
+    return ++_session;
+  }
+
+  Future<void> _subscribe(String roomId, int session) async {
+    final old = _channel;
+    _channel = null;
+    await old?.unsubscribe();
+    if (session != _session) return;
     _channel = client
         .channel(
           'room:$roomId',
@@ -314,9 +329,11 @@ class OnlineService extends ChangeNotifier {
 
   Future<void> _heartbeat(String roomId) async {
     final s = state;
+    final session = _session;
     try {
       // tick: çevrimiçi işaretini yeniler, süre dolduysa aşamayı sunucuda ilerletir
       final advanced = await _rpc<dynamic>('tick', {'p_room': roomId});
+      if (session != _session) return;
       if (advanced == true || s == null || s.status != 'finished') {
         await refresh(roomId);
       }
@@ -331,6 +348,7 @@ class OnlineService extends ChangeNotifier {
       return;
     }
     _refreshing = true;
+    final session = _session;
     try {
       do {
         _again = false;
@@ -338,12 +356,14 @@ class OnlineService extends ChangeNotifier {
         final j = await _rpc<Map<String, dynamic>>('get_state', {
           'p_room': roomId,
         });
+        if (session != _session) return;
         final next = OnlineState.fromJson(j, receivedAt: t);
         state = next;
         error = null;
         notifyListeners();
       } while (_again);
     } on OnlineException catch (e) {
+      if (session != _session) return;
       if (state != null && e.message.contains('Odada değilsin')) {
         removed = true;
         _poll?.cancel();
@@ -351,10 +371,11 @@ class OnlineService extends ChangeNotifier {
       error = e.message;
       notifyListeners();
     } catch (e) {
+      if (session != _session) return;
       error = 'Bağlantı kurulamadı. İnternetini kontrol et.';
       notifyListeners();
     } finally {
-      _refreshing = false;
+      if (session == _session) _refreshing = false;
     }
   }
 
@@ -363,7 +384,8 @@ class OnlineService extends ChangeNotifier {
   Future<void> leave() async {
     final room = state?.roomId;
     if (room == null) return;
-    _poll?.cancel();
+    // çıktıktan sonra gelen "odada değilsin" atılma sayılmasın
+    close();
     await _rpc<dynamic>('leave_room', {'p_room': room});
   }
 
@@ -419,13 +441,16 @@ class OnlineService extends ChangeNotifier {
   }
 
   Future<void> _act(String fn, Map<String, dynamic> params) async {
-    final room = state!.roomId;
+    final room = state?.roomId;
+    if (room == null) return;
+    final session = _session;
     await _rpc<dynamic>(fn, {'p_room': room, ...params});
-    await refresh(room);
+    if (session == _session) await refresh(room);
   }
 
   /// Oda ekranından çıkınca aboneliği kapatır (servis tekrar kullanılabilir).
   void close() {
+    _newSession();
     _poll?.cancel();
     _poll = null;
     _channel?.unsubscribe();

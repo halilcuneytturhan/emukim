@@ -4,6 +4,7 @@ import 'package:emukim/online/online_service.dart';
 import 'package:emukim/screens/online_screens.dart';
 import 'package:emukim/theme/palette.dart';
 import 'package:emukim/widgets/faces.dart';
+import 'package:emukim/widgets/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,6 +42,8 @@ class FakeService extends OnlineService {
   Future<void> submitGuesses(Map<String, String> g) async => sent = g;
   @override
   Future<void> submitAnswer(String text) async => calls.add('answer:$text');
+  @override
+  Future<void> leave() async => calls.add('leave');
 }
 
 Map<String, dynamic> room(
@@ -170,6 +173,90 @@ void main() {
     await t.tap(find.text('Çık'));
     await settle(t);
     expect(find.byType(OnlineRoomScreen), findsNothing);
+  });
+
+  testWidgets('lobide hazır olmayan kişi ismiyle beklenir', (t) async {
+    final svc = await pump(t);
+    final json = room('lobby', players: 3);
+    ((json['players'] as List)[2] as Map)['is_ready'] = false;
+    svc.push(json);
+    await settle(t);
+    expect(find.text('Oyuncu 2 bekleniyor'), findsOneWidget);
+    expect(find.text('En az 3 kişi'), findsNothing);
+  });
+
+  testWidgets('lobide geri tuşu da odadan çıkarır', (t) async {
+    final svc = await pump(t);
+    svc.push(room('lobby'));
+    await settle(t);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(svc.calls, contains('leave'));
+  });
+
+  testWidgets('atılınca açık pencereyle birlikte oda da kapanır', (t) async {
+    final svc = FakeService();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildEmuTheme(),
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => Navigator.of(c).push(
+              MaterialPageRoute<void>(
+                builder: (_) => OnlineRoomScreen(service: svc, roomId: 'r'),
+              ),
+            ),
+            child: const Text('gir'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('gir'));
+    await settle(t);
+    svc.push(room('lobby'));
+    await settle(t);
+    await t.tap(find.byTooltip('Oyuncuyu şikâyet et veya engelle'));
+    await settle(t);
+    svc
+      ..removed = true
+      ..push(room('lobby'));
+    await settle(t);
+    await settle(t);
+    expect(find.byType(OnlineRoomScreen), findsNothing);
+    expect(find.text('gir'), findsOneWidget);
+  });
+
+  testWidgets('beraberlikte dar kutuda isimler okunur', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 112,
+            height: 150,
+            child: FaceTile(face: 0, name: 'Muhammed', note: '12 puan'),
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(t.getRect(find.text('Muhammed')).width, greaterThan(50));
+  });
+
+  testWidgets('emojili uzun metin oyunun saydığı sınırda kesilir', (t) async {
+    final c = TextEditingController();
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: TextField(
+            controller: c,
+            inputFormatters: const [MaxRunes(12)],
+          ),
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), '👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧');
+    expect(c.text, '👨‍👩‍👧👨‍👩‍👧');
   });
 
   testWidgets('süre biterken yazılan cevap bir kez gönderilir', (t) async {

@@ -196,6 +196,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                       child: TextField(
                         controller: _nick,
                         maxLength: FaceNick.maxLength,
+                        inputFormatters: const [MaxRunes(FaceNick.maxLength)],
                         textCapitalization: TextCapitalization.words,
                         style: const TextStyle(
                           fontSize: 22,
@@ -417,14 +418,27 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
     );
   }
 
+  bool _leaving = false;
+
   Future<void> _leave() async {
+    if (_leaving) return; // çift dokunma
+    _leaving = true;
     final s = svc.state;
     if (s != null && s.status == 'lobby') {
       try {
-        await svc.leave();
+        await svc.leave().timeout(const Duration(seconds: 4));
       } catch (_) {}
     }
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) _closeScreen();
+  }
+
+  /// Üstünde açık pencere kaldıysa onlarla birlikte kapatır.
+  void _closeScreen() {
+    final route = ModalRoute.of(context);
+    final nav = Navigator.of(context);
+    if (route == null || !route.isActive) return;
+    nav.popUntil((r) => r == route);
+    nav.pop();
   }
 
   /// Maç sürerken çıkış: koltuk korunur, girişteki "Odana dön" ile dönülür.
@@ -491,18 +505,19 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   Widget build(BuildContext context) {
     final s = svc.state;
     _reactSub ??= svc.reactions.stream.listen(_onReaction);
-    if (svc.removed && !_removedShown) {
+    if (svc.removed && !_removedShown && !_leaving) {
       _removedShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         showEmuSnack(context, 'Oda sahibi seni odadan çıkardı.');
-        Navigator.of(context).pop();
+        _closeScreen();
       });
     }
     return PopScope(
-      canPop: s == null || s.status != 'playing',
+      canPop: s == null || s.status == 'finished',
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _exitMatch();
+        if (didPop) return;
+        s?.status == 'lobby' ? _leave() : _exitMatch();
       },
       child: Stack(
         children: [
@@ -803,14 +818,20 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   );
 
   Widget _lobby(OnlineState s) {
-    final canStart =
-        s.players.length >= kMinPlayers && s.players.every((p) => p.isReady);
+    final enough = s.players.length >= kMinPlayers;
+    // önceki maçtan sonra uygulamayı kapatan biri hazır görünmez
+    final missing = s.players.where((p) => !p.isReady).firstOrNull;
+    final canStart = enough && missing == null;
     return EmuPage(
       header: TopBar(onClose: _leave, trailing: _moderationButton(s)),
       fillMin: 430,
       bottom: s.isHost
           ? EmuButton(
-              label: canStart ? 'Başla' : 'En az 3 kişi',
+              label: !enough
+                  ? 'En az 3 kişi'
+                  : missing == null
+                  ? 'Başla'
+                  : '${missing.nickname} bekleniyor',
               busy: _busy,
               onPressed: canStart ? () => _do(svc.start) : null,
             )

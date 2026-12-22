@@ -220,7 +220,7 @@ class OfflineMatch extends ChangeNotifier {
   void submitAnswer(String text, {bool timedOut = false}) {
     if (stage != OfflineStage.write) return;
     final t = text.trim();
-    if ((t.isEmpty && !timedOut) || t.length > kMaxAnswerLength) {
+    if ((t.isEmpty && !timedOut) || t.runes.length > kMaxAnswerLength) {
       throw ArgumentError('Cevap 1-$kMaxAnswerLength karakter olmalı');
     }
     final id = currentPlayer.id;

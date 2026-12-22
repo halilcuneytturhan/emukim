@@ -241,36 +241,47 @@ class NameTag extends StatelessWidget {
                 colors: [Color(0xFFFFF6E9), EmuColors.play],
               ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (unnamed) ...[
-            Icon(Icons.edit_rounded, size: size * 0.8, color: EmuColors.play),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: ShrinkName(
-              name,
-              style: TextStyle(
-                fontSize: size,
-                height: 1.2,
-                fontWeight: unnamed ? FontWeight.w600 : FontWeight.w700,
-                letterSpacing: -0.3,
-                color: fg,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (unnamed) ...[
+                Icon(
+                  Icons.edit_rounded,
+                  size: size * 0.8,
+                  color: EmuColors.play,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: ShrinkName(
+                  name,
+                  style: TextStyle(
+                    fontSize: size,
+                    height: 1.2,
+                    fontWeight: unnamed ? FontWeight.w600 : FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: fg,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          if (note != null) ...[
-            const SizedBox(width: 8),
-            Text(
-              note!,
-              style: TextStyle(
-                fontSize: size * 0.75,
-                fontWeight: FontWeight.w600,
-                color: fg.withValues(alpha: 0.6),
+          if (note != null)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                note!,
+                style: TextStyle(
+                  fontSize: size * 0.75,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: fg.withValues(alpha: 0.7),
+                ),
               ),
             ),
-          ],
         ],
       ),
     );

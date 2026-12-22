@@ -358,3 +358,30 @@ class EmuLogo extends StatelessWidget {
     );
   }
 }
+
+/// Harf sınırı. Oyun ve sunucu emojinin parçalarını ayrı sayar ("👨‍👩‍👧" = 5);
+/// TextField.maxLength ise tek harf sayar, bu yüzden tek başına yetmez.
+class MaxRunes extends TextInputFormatter {
+  const MaxRunes(this.max);
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.runes.length <= max) return newValue;
+    final out = StringBuffer();
+    var n = 0;
+    for (final c in newValue.text.characters) {
+      n += c.runes.length;
+      if (n > max) break;
+      out.write(c);
+    }
+    final text = out.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}

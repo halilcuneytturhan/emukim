@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../feedback/sfx.dart';
@@ -115,12 +114,10 @@ class _AnswerComposerState extends State<AnswerComposer> {
             controller: _c,
             autofocus: true,
             maxLength: kMaxAnswerLength,
+            inputFormatters: const [MaxRunes(kMaxAnswerLength)],
             maxLines: 3,
             minLines: 2,
             textCapitalization: TextCapitalization.sentences,
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(kMaxAnswerLength),
-            ],
             onChanged: (_) => setState(() {}),
             style: const TextStyle(fontSize: 19, height: 1.3),
             decoration: const InputDecoration(
