@@ -12,7 +12,8 @@ Gizlilik metni 1.2 (reklamlı, 22 Aralık) canlı sitede. Site `halilcuneytturha
 Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 
 ## Sıradaki adımlar
-1. TestFlight'tan 102'yi kur: 2. maçın sonunda geçiş reklamı, "Reklam izle, 1 tur daha", reklama tıklama.
+1. Reklam: iPhone'da (102) hiç çıkmadı. 23 Aralık'ta AdMob'da EmuKim 24 istek, %0 eşleşme gösteriyordu: istek gidiyor, Google
+   reklam vermiyor ("Sınırlı reklam sunumu", mağaza kaydı yok). Yayından sonra mağaza kaydını bağla, onaylanınca yeniden bak.
 2. Online maç tamam (23 Aralık). Denenmeyen: 3 gerçek telefon ve şikâyetin `reports` tablosuna düşmesi.
 3. Apple'ın cevabını bekle (Apple "48 saate kadar" diyor). Onay gelirse App Store Connect → 1.0 → Release this version.
 4. İnceleme sürerken yeni build seçilmez, metin değiştirilmez.
