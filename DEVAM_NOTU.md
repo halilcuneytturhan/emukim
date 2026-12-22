@@ -1,4 +1,28 @@
-# EmuKim: devam notu (4 Aralık 2026)
+# EmuKim: devam notu (22 Aralık 2026)
+
+## Nerede kaldık
+Sade sürüm, yeni logo ve 22 Aralık online düzeltmeleri main'de. Hepsi birleşik haldeyken `flutter analyze`
+temiz, testlerin hepsi geçti. **Yeni build'in alındığına ve App Store'a gönderim yapıldığına
+dair repoda kayıt yok**; notta geçen son build, eski tasarımlı Build 2.
+
+Gizlilik metni 1.1 (22 Aralık) canlı sitede. Site `halilcuneytturhan/halilcuneytturhan.github.io` reposunun
+`emukim/` klasöründen yayınlanır; `docs/site/` değişince 3 dosya oraya da kopyalanıp push edilir.
+Uygulama içi gizlilik ekranı da aynı metne göre güncel.
+
+## Sıradaki adımlar
+1. Codemagic → main'den yeni build başlat (elle; build numarasını Codemagic verir).
+2. TestFlight'tan 3 telefonla baştan sona bir online maç dene (hayvan seçimi yeni); şikâyetin `reports`
+   tablosuna düştüğüne bak.
+3. App Store Connect 1.0 sayfası: eski 7 görüntüyü `store_assets/` içindekilerle değiştir, Description'ı
+   `docs/MAGAZA_METINLERI.md`'den, Notes'u `docs/APP_STORE_INCELEME_NOTU.md`'den yapıştır, Build 2 yerine
+   yeni build'i seç.
+4. Version Release: **Manually release** → Save → Add for Review → Submit.
+   Ekran kaydı şart değil: inceleme notu 5 Aralık'ta kayıtsız gönderime göre düzeltildi, "istenirse veririz"
+   diyor. Çekilecekse liste aynı dosyanın sonunda.
+5. Ret gelirse Resolution Center mesajının tamamı Claude'a verilir; yeniden gönderirken "Reply to App Review"
+   ile cevap da yazılır.
+6. Onaydan sonra: şikâyetleri takip et (Supabase → Table Editor → `reports`),
+   haklı şikâyette `select public.delete_user_content('<id>');`.
 
 ## 21 Aralık 2026: çok sade sürüm
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
@@ -11,18 +35,9 @@
   takma adın başında emoji olarak gider ("🦊 Ece", `lib/online/face_nick.dart`); sunucuda değişiklik yok.
 - 22 Aralık kontrolü: online maçta çıkış düğmesi, odadan atılınca yeni odaya girememe hatası, süre biterken yazılan
   cevabın kendiliğinden gitmesi, uygulama dili Türkçe bildirimi (Info.plist), okunmayan düğme yazıları düzeltildi.
-- **Mağaza dosyaları hazır:** yeni ekran görüntüleri `store_assets/`, metinler `docs/`. Kalanlar (elle):
-  1. Codemagic → main'den yeni build başlat (build numarasını Codemagic verir, otomatik tetikleme yok).
-  2. TestFlight'tan 3 telefonla bir online maç dene (hayvan seçimi yeni).
-  3. App Store Connect 1.0 sayfası: eski görüntüleri yenileriyle değiştir, Description ve Notes'u `docs/`'tan
-     yapıştır, Build 2 yerine yeni build'i seç. Sonra Save → Add for Review → Submit.
+- Mağaza görüntüleri (`store_assets/`) ve metinleri (`docs/`) yeni tasarıma göre yenilendi.
 
-## Nerede kaldık (4 Aralık)
-App Store Connect'te 1.0 sürüm sayfası **neredeyse hazır**. Eksik olan tek şey
-**ekran kaydı** (App Review Information → Attachment). Kayıt eklenince
-**Save → Add for Review → Submit to App Review**.
-
-## Bitenler
+## Bitenler (4 Aralık itibarıyla)
 - Kod: bundle ID `com.emukim.app`, iPhone'a özel (iPad kapalı), gizlilik
   manifesti, şifreleme beyanı, ses ambient (sessiz anahtarına uyar).
 - Online güvenlik (App Store 1.2): küfür filtresi, bayrak simgesinden
@@ -40,22 +55,9 @@ App Store Connect'te 1.0 sürüm sayfası **neredeyse hazır**. Eksik olan tek �
     (Çin ve AB listeden çıkarıldı).
   - Pricing and Availability: Free, 147 ülke (AB 27 + Çin hariç).
   - App Privacy: User ID + Other User Content, linked Yes, tracking No, yayınlandı.
-  - 1.0 sayfası: 7 ekran görüntüsü (`store_assets/iphone_6.3`, 1206x2622),
+  - 1.0 sayfası (eski tasarımla dolduruldu, yenilenecek): 7 ekran görüntüsü (`store_assets/iphone_6.3`, 1206x2622),
     Promotional Text, Description, Keywords, Support URL, Copyright, Build 2,
     iletişim bilgileri, Notes (`docs/APP_STORE_INCELEME_NOTU.md`) girildi.
-
-## Sıradaki adımlar
-1. **Ekran kaydı** (gerçek iPhone, uygulamayı silip yeniden kur, açılıştan başla):
-   tek telefonda bir tur → online: kurallar penceresi, oda, katılma, bir tur →
-   bayrak → şikâyet + engelle → küfürlü cevap uyarısı → Gizlilik ve veriler.
-   Ayrıntı: `docs/APP_STORE_INCELEME_NOTU.md` sonu.
-   - 3 telefon bulunamazsa nottaki "shown with 3 phones" cümlesi düzeltilecek.
-   - Yüklemeden önce baştan sona izle (premium/ücret yazısı, kişisel bildirim yok).
-2. Attachment'a yükle, Version Release: **Manually release**, Save.
-3. Add for Review → Submit. Ret gelirse Resolution Center mesajının tamamı
-   Claude'a verilir; yeniden gönderirken "Reply to App Review" ile cevap da yazılır.
-4. Onaydan sonra: şikâyetleri takip et (Supabase → Table Editor → `reports`),
-   haklı şikâyette `select public.delete_user_content('<id>');`.
 
 ## Kararlar
 - 1.0 ücretsiz, reklamsız, satın alma yok. Abonelik/reklam 1.1'de düşünülecek.
