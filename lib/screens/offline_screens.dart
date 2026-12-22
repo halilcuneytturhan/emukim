@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ads/ads.dart';
 import '../game/offline_game.dart';
 import '../game/questions.dart';
 import '../theme/palette.dart';
@@ -46,8 +47,43 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
 
   void _onChange() => setState(() {});
 
+  bool _leaving = false;
+
+  /// Sonuç ekranından ayrılırken, sırası geldiyse geçiş reklamı. Ödüllü reklam
+  /// izlenen maçta ikinci bir reklam çıkmaz.
+  Future<void> _finishAd() async {
+    if (m.totalRounds == quickSettings.rounds) {
+      await Ads.instance.matchFinished();
+    }
+  }
+
+  Future<void> _exitFinished() async {
+    if (_leaving) return;
+    _leaving = true;
+    await _finishAd();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Ödüllü reklam sonuna kadar izlenirse maça bir tur eklenir.
+  Future<void> _bonusRound() async {
+    if (_leaving) return;
+    _leaving = true;
+    final earned = await Ads.instance.watchRewarded();
+    _leaving = false;
+    if (!mounted) return;
+    if (!earned) {
+      showEmuSnack(context, 'Ek tur için reklamı sonuna kadar izle.');
+      return;
+    }
+    m.addBonusRound();
+    m.startRound();
+  }
+
   /// Aynı oyuncularla yeni maç (sorular ve taklit hedefleri yeniden çekilir).
   Future<void> _rematch() async {
+    if (_leaving) return;
+    _leaving = true;
+    await _finishAd();
     final prefs = await SharedPreferences.getInstance();
     final next = OfflineMatch.create(
       [for (final p in m.players) p.name],
@@ -95,7 +131,7 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (m.stage == OfflineStage.finished) {
-          Navigator.of(context).pop();
+          _exitFinished();
         } else if (m.stage != OfflineStage.write &&
             m.stage != OfflineStage.guess) {
           _menu();
@@ -164,8 +200,9 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
           names: m.names,
           faces: m.faces,
           questionOf: m.questionOf,
-          onExit: () => Navigator.of(context).pop(),
+          onExit: _exitFinished,
           onRematch: _rematch,
+          onBonusRound: m.canAddBonusRound ? _bonusRound : null,
         );
     }
   }

@@ -39,7 +39,9 @@ NASIL OYNANIR
 • Online: Herkes kendi telefonundan, 6 haneli oda koduyla ya da davet bağlantısıyla katılır.
 
 GİZLİLİK
-Hesap gerekmez. Tek telefonda her şey cihazında kalır. Online modda e-posta ya da telefon numarası istenmez; odalar 24 saat sonra kendiliğinden silinir. Uygunsuz içerik filtrelenir, oyuncuları şikâyet edebilir veya engelleyebilirsin.
+Hesap gerekmez. Tek telefonda oyun verilerin cihazında kalır. Online modda e-posta ya da telefon numarası istenmez; odalar 24 saat sonra kendiliğinden silinir. Uygunsuz içerik filtrelenir, oyuncuları şikâyet edebilir veya engelleyebilirsin.
+
+Uygulamada kişiselleştirilmemiş reklamlar bulunur. Oyun sırasında reklam çıkmaz; maç sonunda istersen reklam izleyip bir tur daha oynayabilirsin.
 
 Arkadaşların seni ne kadar tanıyor? Bir tur oyna, gör.
 ```
@@ -53,6 +55,16 @@ parti,oyun,arkadaş,kart,tahmin,grup,eğlence,kim,yazdı,soru,cevap,mesaj,toplan
 **Support URL:** https://halilcuneytturhan.github.io/emukim/
 **Marketing URL:** boş
 **Copyright:** 2026 Emrullah Memduhoğlu
+
+## App Privacy (reklamla eklenenler)
+
+| Veri | Amaç | Kimliğe bağlı | İzleme |
+|---|---|---|---|
+| Identifiers → Device ID | Third-Party Advertising | Hayır | Hayır |
+| Usage Data → Advertising Data | Third-Party Advertising | Hayır | Hayır |
+| Usage Data → Product Interaction | Third-Party Advertising | Hayır | Hayır |
+
+Eskiler (User ID, Other User Content) aynen kalır. Yaş derecelendirmesinde "Advertising" sorusu: **Yes**.
 
 ## Ekran görüntüleri
 

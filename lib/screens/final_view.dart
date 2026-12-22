@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../ads/ads.dart';
 import '../feedback/sfx.dart';
 import '../game/questions.dart';
 import '../widgets/confetti.dart';
@@ -27,6 +28,7 @@ class FinalView extends StatefulWidget {
     required this.onExit,
     this.questionOf,
     this.onRematch,
+    this.onBonusRound,
     this.waitingNote,
     this.faces = const {},
   });
@@ -35,6 +37,9 @@ class FinalView extends StatefulWidget {
   final VoidCallback onExit;
   final String Function(RoundResult r)? questionOf;
   final VoidCallback? onRematch;
+
+  /// Ödüllü reklamla ek tur. Düğme yalnız reklam hazırsa görünür.
+  final VoidCallback? onBonusRound;
 
   /// Yeni maçı başlatamayan oyuncuya düğme yerine gösterilen not.
   final String? waitingNote;
@@ -103,7 +108,27 @@ class _FinalViewState extends State<FinalView> {
                       color: EmuColors.inkSoft,
                     ),
                   ))
-          : EmuButton(label: 'Tekrar oyna', onPressed: widget.onRematch),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.onBonusRound != null)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: Ads.instance.rewardedReady,
+                    builder: (context, ready, _) => !ready
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: EmuButton(
+                              label: 'Reklam izle, 1 tur daha',
+                              icon: Icons.play_circle_fill_rounded,
+                              secondary: true,
+                              onPressed: widget.onBonusRound,
+                            ),
+                          ),
+                  ),
+                EmuButton(label: 'Tekrar oyna', onPressed: widget.onRematch),
+              ],
+            ),
       child: Column(
         children: [
           const SizedBox(height: 74, child: _CrownDrop()),

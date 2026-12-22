@@ -153,8 +153,12 @@ class OfflineMatch extends ChangeNotifier {
 
   // ------------------------------------------------------------ okuma
   String get question => questionTexts[roundNo - 1];
-  int get totalRounds => settings.rounds;
-  bool get isImitation => isImitationRound(roundNo, totalRounds);
+  int get totalRounds => questionTexts.length;
+  bool get isImitation => isImitationRound(roundNo, settings.rounds);
+
+  /// Maç başına bir ek tur (ödüllü reklamla) oynanabilir.
+  bool get canAddBonusRound =>
+      stage == OfflineStage.finished && totalRounds == settings.rounds;
   String questionOf(RoundResult r) => questionTexts[r.roundNo - 1];
   OfflinePlayer get currentPlayer => players[order[turn]];
   Map<String, String> get names => {for (final p in players) p.id: p.name};
@@ -284,14 +288,31 @@ class OfflineMatch extends ChangeNotifier {
     if (roundNo >= totalRounds) {
       stage = OfflineStage.finished;
     } else {
-      roundNo++;
-      answers.clear();
-      cardIds.clear();
-      guesses.clear();
-      _newOrder();
-      turn = 0;
-      stage = OfflineStage.roundIntro;
+      _advance();
     }
+    _changed();
+  }
+
+  void _advance() {
+    roundNo++;
+    answers.clear();
+    cardIds.clear();
+    guesses.clear();
+    _newOrder();
+    turn = 0;
+    stage = OfflineStage.roundIntro;
+  }
+
+  /// Biten maça, puanlar sürerken yeni sorulu bir tur ekler (taklit değildir).
+  void addBonusRound() {
+    if (!canAddBonusRound) return;
+    final pool = settings.pool()
+      ..removeWhere((q) => questionIds.contains(q.$1))
+      ..shuffle(_rng);
+    if (pool.isEmpty) return;
+    questionIds.add(pool.first.$1);
+    questionTexts.add(pool.first.$2);
+    _advance();
     _changed();
   }
 

@@ -10,6 +10,7 @@ import '../widgets/ui.dart';
 /// Bu telefonda tutulan anahtarlar (yalnızca EmuKim'in kendi verileri).
 const kLocalDataKeys = [
   'emukim.players',
+  'emukim.ads.matches',
   // eski sürümlerden kalanlar
   'emukim.custom.v1',
   'emukim.history.v1',
@@ -122,7 +123,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               children: [
                 h('Tek telefon'),
                 p(
-                  'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri, seçilen hayvanlar ve devam eden oyun. İnternete hiçbir şey gönderilmez.',
+                  'Tek telefonda oynarken her şey yalnızca bu cihazda kalır: oyuncu isimleri, seçilen hayvanlar ve devam eden oyun. Bunlar internete gönderilmez.',
                 ),
               ],
             ),
@@ -138,6 +139,18 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 ),
                 p(
                   'Cevapların sonuç anına kadar diğer oyunculara gösterilmez. Odalar 24 saat hareketsiz kalınca otomatik silinir.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          BigCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                h('Reklamlar'),
+                p(
+                  'Maç bitince ara sıra Google AdMob reklamı çıkar; ek tur için reklam izlemek isteğe bağlıdır. Reklamlar kişiselleştirilmez, seni uygulamalar arasında izlemeyiz. Google, IP adresi ve cihaz bilgisi gibi verileri işleyebilir.',
                 ),
               ],
             ),

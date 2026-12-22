@@ -229,7 +229,9 @@ void main() {
       'baska.uygulama': 'kalsın',
     });
     await t.pumpWidget(const MaterialApp(home: PrivacyScreen()));
-    await t.tap(find.text('Bu telefondaki verileri sil'));
+    final delete = find.text('Bu telefondaki verileri sil');
+    await t.ensureVisible(delete); // reklam kutusu düğmeyi aşağı itti
+    await t.tap(delete);
     await t.pumpAndSettle();
     await t.tap(find.text('Sil'));
     await t.pumpAndSettle();

@@ -8,15 +8,15 @@ Attachment olarak 2-3 dakikalık ekran kaydı eklenir (bkz. en alttaki liste). K
 ---
 
 ```
-EmuKim is an original Turkish party card game ("Bunu kim yazdı?" = "Who wrote this?"). No account, no sign-in, no ads, no in-app purchases, no paid content, no tracking. Everything except online play can be fully tested on a single device without internet; see section 2.
+EmuKim is an original Turkish party card game ("Bunu kim yazdı?" = "Who wrote this?"). No account, no sign-in, no in-app purchases, no paid content, no tracking. It shows non-personalized Google AdMob ads (section 5). Everything except online play can be fully tested on a single device without internet; see section 2.
 
 1) PURPOSE AND AUDIENCE
-A social guessing game for groups of 3-6 friends or family members (general audience, Turkish speakers). Everyone answers the same everyday situation card (for example "Your friend has been 'typing...' for three hours. What do you write?"), the answers are shuffled, and players guess who wrote which answer. It turns a get-together into a game about how well friends know each other. The concept, 150 situation cards, artwork and code are our own work.
+A social guessing game for groups of 3-6 friends or family members (general audience, Turkish speakers). Everyone answers the same everyday situation card, the answers are shuffled, and players guess who wrote which answer. The concept, 150 situation cards, artwork and code are our own work.
 
 2) HOW TO TEST (no login needed, works offline on one device)
 - Tap the "Oyna" (Play) button. The app asks the three players for their names one by one (or tap "İsimsiz oyna" to play without names); each player can also pick an animal avatar. One tester can play all players by passing the phone to themselves.
 - Each player taps "Benim!" (It's me), writes an answer and taps "Gönder" (Send). Then each player taps the picture of who they think wrote each answer. Results and scores follow; in the last of 3 rounds each player secretly imitates another player.
-This mode covers all game features without internet.
+This mode covers all game features without internet (ads need a connection).
 
 3) ONLINE MODE ("Online oyna")
 Each player joins a private room on their own phone with a 6-digit code or an invite link. The app signs in anonymously; no email, phone number or real name is collected. A full online match needs 3 phones. On a single device a room can be created and the online rules dialog, the lobby, the room code, invite sharing and the report/block (flag) menu can be seen. We can provide a screen recording of a full online match on request.
@@ -31,7 +31,8 @@ Nicknames and answers in online rooms are visible only to players in the same pr
 - Rooms and all their content are deleted automatically after 24 hours of inactivity.
 
 5) EXTERNAL SERVICES
-Supabase (database, anonymous authentication and realtime) is used only for online rooms. No AI services, no analytics, no advertising SDKs, no payment processors.
+Supabase (database, anonymous authentication and realtime) is used only for online rooms. Google AdMob shows non-personalized ads only (no IDFA, no App Tracking Transparency prompt, max rating PG): a full-screen ad after every second finished match at most, never during a round; and an optional rewarded ad on the result screen ("Reklam izle, 1 tur daha" = watch an ad, play 1 extra round). The button appears only when an ad is loaded; closing the ad early gives no reward and blocks nothing.
+No AI services, no analytics, no payment processors.
 
 6) REGIONAL DIFFERENCES
 None. The app works the same in every region where it is available. The app is in Turkish.
@@ -40,7 +41,7 @@ None. The app works the same in every region where it is available. The app is i
 The app does not operate in a regulated industry. All cards and artwork are original. Fonts: Plus Jakarta Sans (SIL Open Font License 1.1). Sound effects are our own.
 
 DATA AND PRIVACY
-Offline mode stores everything only on the device. Home screen > shield icon at the top right ("Gizlilik ve veriler", Privacy and data) offers "Bu telefondaki verileri sil" (delete data on this phone) and "Online verilerimi sil" (delete my online data, including the anonymous account). Privacy policy: https://halilcuneytturhan.github.io/emukim/privacy.html
+Offline mode stores game data only on the device. Home screen > shield icon at the top right ("Gizlilik ve veriler", Privacy and data) offers "Bu telefondaki verileri sil" (delete data on this phone) and "Online verilerimi sil" (delete my online data, including the anonymous account). Privacy policy: https://halilcuneytturhan.github.io/emukim/privacy.html
 
 CONTENT
 Everyday humorous situations (friends, family, school, work). No sexual content, violence or gambling.

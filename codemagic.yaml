@@ -13,7 +13,8 @@
 #      Bu ikisi yoksa build durur: online modu bozuk bir sürüm gitmesin.
 #   5. App Store Connect'te com.emukim.app için uygulama kaydı açık olmalı.
 #
-# Build numarası Codemagic sayacıdır ($BUILD_NUMBER).
+# Build numarası Codemagic sayacı + 100'dür: uygulama yeni Codemagic hesabına
+# taşınınca sayaç 1'den başladı, TestFlight'ta ise 2 yüklü; Apple hep büyümesini ister.
 # ====================================================================
 
 workflows:
@@ -48,7 +49,7 @@ workflows:
       - name: IPA oluştur
         script: |
           flutter build ipa --release \
-            --build-number=$BUILD_NUMBER \
+            --build-number=$((BUILD_NUMBER + 100)) \
             --obfuscate \
             --split-debug-info=build/symbols \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \

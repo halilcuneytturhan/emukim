@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ads/ads.dart';
 import '../game/rules.dart';
 import '../online/face_nick.dart';
 import '../online/invite_links.dart';
@@ -784,7 +785,10 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
           results: s.reveals,
           names: s.names,
           faces: s.faces,
-          onExit: () => Navigator.of(context).pop(),
+          onExit: () {
+            Navigator.of(context).pop();
+            Ads.instance.matchFinished(); // yeni maç bekleyenleri kesmez
+          },
           onRematch: s.isHost ? () => _do(svc.rematch) : null,
           waitingNote: s.isHost
               ? null

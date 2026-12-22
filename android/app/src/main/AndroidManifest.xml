@@ -35,6 +35,10 @@
             <!-- Bağlantıları app_links işler, Flutter'ın yönlendiricisi değil -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
+        <!-- AdMob: Android uygulaması henüz açılmadı, Google'ın TEST kimliği. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

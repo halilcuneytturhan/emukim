@@ -24,6 +24,18 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 6. Onaydan sonra: şikâyetleri takip et (Supabase → Table Editor → `reports`),
    haklı şikâyette `select public.delete_user_content('<id>');`.
 
+## Reklam (22 Aralık 2026)
+- Kod `lib/ads/ads.dart`. AdMob uygulaması "EmuKim: Bunu Kim Yazdı?" (iOS, `~6986001047`); birimler: geçiş
+  `emukim_ios_mac_sonu_gecis`, ödüllü `emukim_ios_ek_tur_odullu`. Gerçek kimlik yalnız release'de, diğerlerinde test.
+- Geçiş: yalnız maç bitince sonuç ekranından ayrılırken, 2 maçta bir, en az 3 dk arayla. Tur sırasında reklam yok.
+- Ödüllü: sonuç ekranında "Reklam izle, 1 tur daha" (tek telefonda, maç başına bir kez; reklam hazır değilse düğme
+  görünmez; izleyen maçta geçiş reklamı çıkmaz). Online'da ek tur yok.
+- Kişiselleştirilmemiş istek, ATT izni yok, en çok PG içerik. Android kimlikleri TEST (AdMob'da Android açılmadı).
+- Yayından sonra: AdMob → uygulama ayarları → App Store kaydını bağla (o zamana kadar "Sınırlı reklam sunumu").
+- İkon: EmuLabs/Açık Artırma düzeni, aksesuarlı karakterler. `python tool/make_icon.py` (Blender gerekmez).
+- Codemagic yeni hesapta: emukim eklendi, "EmuKim App Store" profili alındı, build numarası sayaç + 100.
+  `emukim_supabase` grubu (URL + anon key) bu hesapta yeniden girilmeli, yoksa build durur.
+
 ## 21 Aralık 2026: çok sade sürüm
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
   en komik oylaması ve rozetler kaldırıldı. Sunucuda değişiklik yok (kullanılmayan RPC'ler duruyor).
@@ -60,6 +72,6 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
     iletişim bilgileri, Notes (`docs/APP_STORE_INCELEME_NOTU.md`) girildi.
 
 ## Kararlar
-- 1.0 ücretsiz, reklamsız, satın alma yok. Abonelik/reklam 1.1'de düşünülecek.
+- 1.0 ücretsiz, satın alma yok, az reklamlı (kullanıcı kararı, 22 Aralık). Abonelik 1.1'de düşünülecek.
   Bu sürümle hiçbir IAP ürünü incelemeye gönderilmez.
 - Bundle ID'ler her EMU uygulamasında `com.<app>.app`.

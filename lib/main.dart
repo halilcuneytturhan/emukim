@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ads/ads.dart';
 import 'feedback/sfx.dart';
 import 'online/invite_links.dart';
 import 'screens/splash_screen.dart';
@@ -10,6 +11,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   Fx.init();
   InviteLinks.init();
+  Ads.instance.init();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const EmuKimApp());
 }
