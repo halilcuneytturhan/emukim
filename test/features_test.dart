@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:emukim/widgets/legal_links.dart';
 import 'package:emukim/game/offline_game.dart';
 import 'package:emukim/game/questions.dart';
 import 'package:emukim/game/rules.dart';
@@ -239,5 +240,21 @@ void main() {
     expect(prefs.getString('emukim.history.v1'), isNull);
     expect(prefs.getStringList('emukim.custom.v1'), isNull);
     expect(prefs.getString('baska.uygulama'), 'kalsın');
+  });
+
+  testWidgets('gizlilik politikası ve koşullar uygulamadan açılır', (t) async {
+    final opened = <Uri>[];
+    LegalLinks.fakeOpen = (u) async {
+      opened.add(u);
+      return true;
+    };
+    addTearDown(() => LegalLinks.fakeOpen = null);
+    await t.pumpWidget(const MaterialApp(home: PrivacyScreen()));
+    for (final label in ['Gizlilik politikası', 'Kullanım koşulları']) {
+      await t.ensureVisible(find.text(label));
+      await t.tap(find.text(label));
+      await t.pumpAndSettle();
+    }
+    expect(opened, [LegalLinks.privacy, LegalLinks.terms]);
   });
 }

@@ -15,6 +15,7 @@ import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/faces.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 import 'final_view.dart';
@@ -113,7 +114,23 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
       barrierDismissible: false,
       builder: (c) => AlertDialog(
         title: const Text('Online oyun kuralları'),
-        content: const SingleChildScrollView(child: Text(onlineTermsText)),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(onlineTermsText),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => LegalLinks.open(c, LegalLinks.terms),
+                child: const Text('Kullanım koşullarının tamamı'),
+              ),
+              TextButton(
+                onPressed: () => LegalLinks.open(c, LegalLinks.privacy),
+                child: const Text('Gizlilik politikası'),
+              ),
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../online/moderation.dart';
 import '../online/online_service.dart';
 import '../theme/palette.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 
@@ -154,6 +155,17 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 24),
+          EmuButton(
+            label: 'Gizlilik politikası',
+            onPressed: () => LegalLinks.open(context, LegalLinks.privacy),
+          ),
+          const SizedBox(height: 12),
+          EmuButton(
+            label: 'Kullanım koşulları',
+            secondary: true,
+            onPressed: () => LegalLinks.open(context, LegalLinks.terms),
           ),
           const SizedBox(height: 24),
           EmuButton(
