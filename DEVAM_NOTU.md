@@ -4,7 +4,7 @@
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
   en komik oylaması ve rozetler kaldırıldı. Sunucuda değişiklik yok (kullanılmayan RPC'ler duruyor).
 - Açılış EmuAstro ile aynı dilde: EMU → yay → KİM, arkada "?" ve yazıyor balonlu çark.
-- Uygulama ikonu (kedi + soru balonu + EMU KİM): `tool/make_icon.py` bütün iOS/Android boyutlarını üretir.
+- Uygulama ikonu EmuLabs düzeninde (üstte karakterler, altta EMU + KİM): `tool/make_icon.py`. EMU işareti (harfler + yay) orijinaldir, değiştirilmez.
 - Görünüm: karakterler, soru işareti ve taç Blender render'ı (`tool/render_faces.py` → `assets/faces/*.webp`), logodaki hamur
   dokusunda; lacivert gradyan zemin, cam yüzeyler, krem ana düğme ve mesaj balonu. Pano: `docs/ekranlar/00_pano.png`.
 - İsimler: oyuncu adı her ekranda krem etikette. 12 hayvan var, herkes kendininkini seçer. Online'da hayvan,
