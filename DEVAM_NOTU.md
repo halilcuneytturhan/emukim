@@ -2,21 +2,21 @@
 
 ## Nerede kaldık
 Sade sürüm, yeni logo ve 22 Aralık online düzeltmeleri main'de. Hepsi birleşik haldeyken `flutter analyze`
-temiz, testlerin hepsi geçti. **Yeni build'in alındığına ve App Store'a gönderim yapıldığına
-dair repoda kayıt yok**; notta geçen son build, eski tasarımlı Build 2.
+temiz, testlerin hepsi geçti. **Yeni build (Codemagic #2, build
+numarası 102, commit 8bfe6ca) 22 Aralık'ta kuyruğa alındı, henüz başlamadı**: Codemagic'te boş makine yok ve önünde
+EmuYuva, emu-acik-arttirma ve EmuGider build'leri var. App Store incelemesine gönderim yapılmadı.
 
 Gizlilik metni 1.2 (reklamlı, 22 Aralık) canlı sitede. Site `halilcuneytturhan/halilcuneytturhan.github.io` reposunun
 `emukim/` klasöründen yayınlanır; `docs/site/` değişince 3 dosya oraya da kopyalanıp push edilir.
 Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 
 ## Sıradaki adımlar
-1. Codemagic → emukim → Environment variables: `SUPABASE_ANON_KEY` ekle (grup `emukim_supabase`; URL girildi),
-   sonra main'den `ios-app-store` build'ini başlat.
+1. Codemagic → emukim → build #2 yeşil mi bak. Kırmızıysa günlüğe göre düzelt; Supabase adımında kalırsa
+   `emukim_supabase` grubundaki değerleri kontrol et (ikisi de girildi, doğruluğu denenmedi).
 2. TestFlight'tan 3 telefonla baştan sona bir online maç dene (hayvan seçimi yeni); şikâyetin `reports`
    tablosuna düştüğüne bak.
-3. App Store Connect 1.0 sayfası: 7 yeni görüntü, Description ve Notes girildi (22 Aralık). Kalan: Build 2
-   yerine yeni build'i seç; App Privacy'ye reklam verilerini ekle ve yaş derecelendirmesinde Advertising = Yes
-   (tablo `docs/MAGAZA_METINLERI.md`'de).
+3. App Store Connect 1.0 sayfası: 7 yeni görüntü, Description, Notes, reklamlı App Privacy ve yaş derecelendirmesinde
+   Advertising = Yes tamam (22 Aralık). Kalan: Build 2 yerine 102'yi seç.
 4. Version Release: **Manually release** → Save → Add for Review → Submit.
    Ekran kaydı şart değil: inceleme notu 5 Aralık'ta kayıtsız gönderime göre düzeltildi, "istenirse veririz"
    diyor. Çekilecekse liste aynı dosyanın sonunda.
@@ -34,8 +34,8 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 - Kişiselleştirilmemiş istek, ATT izni yok, en çok PG içerik. Android kimlikleri TEST (AdMob'da Android açılmadı).
 - Yayından sonra: AdMob → uygulama ayarları → App Store kaydını bağla (o zamana kadar "Sınırlı reklam sunumu").
 - İkon: EmuLabs/Açık Artırma düzeni, aksesuarlı karakterler. `python tool/make_icon.py` (Blender gerekmez).
-- Codemagic yeni hesapta: emukim eklendi, "EmuKim App Store" profili alındı, build numarası sayaç + 100.
-  `emukim_supabase` grubunda URL var, anon key girilmeli; yoksa build durur.
+- Codemagic yeni hesapta: emukim eklendi, build numarası sayaç + 100. İmza profili "EmuKim App Store 2"
+  (eski "EmuKim App Store" profili eski sertifikaya bağlı, Codemagic'ten çıkarıldı; build #1 bu yüzden düşmüştü).
 
 ## 21 Aralık 2026: çok sade sürüm
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
@@ -67,7 +67,8 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
   - App Compliance: Çin ve DSA uyarıları için bir şey yapılmadı
     (Çin ve AB listeden çıkarıldı).
   - Pricing and Availability: Free, 147 ülke (AB 27 + Çin hariç).
-  - App Privacy: User ID + Other User Content, linked Yes, tracking No, yayınlandı.
+  - App Privacy: User ID + Other User Content (linked) ve reklam için Device ID, Product Interaction,
+    Advertising Data (not linked); tracking No, yayınlandı.
   - 1.0 sayfası (eski tasarımla dolduruldu, yenilenecek): 7 ekran görüntüsü (`store_assets/iphone_6.3`, 1206x2622),
     Promotional Text, Description, Keywords, Support URL, Copyright, Build 2,
     iletişim bilgileri, Notes (`docs/APP_STORE_INCELEME_NOTU.md`) girildi.
