@@ -13,8 +13,8 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 
 ## Sıradaki adımlar
 0. **102'de eksik bulundu (23 Aralık):** uygulama içinde gizlilik politikası bağlantısı yok (App Store 5.1.1 ister). Kod
-   düzeltildi (`lib/widgets/legal_links.dart`: gizlilik ekranı + online kurallar penceresi). Kullanıcı onaylarsa: yeni
-   build al, incelemeyi geri çek, yeni build'i seç, yeniden gönder.
+   düzeltildi (`lib/widgets/legal_links.dart`: gizlilik ekranı + online kurallar penceresi). Kullanıcı kararı: 102
+   incelemede kalsın. Ret gelirse ya da ilk güncellemede bu düzeltmeyle yeni build al (düğmeler iPhone'da denenmedi).
 1. Reklam: iPhone'da (102) hiç çıkmadı. 23 Aralık'ta AdMob'da EmuKim 24 istek, %0 eşleşme gösteriyordu: istek gidiyor, Google
    reklam vermiyor ("Sınırlı reklam sunumu", mağaza kaydı yok). Yayından sonra mağaza kaydını bağla, onaylanınca yeniden bak.
    Marketing URL 23 Aralık'ta girildi (kök adres); AdMob `app-ads.txt` dosyasını oradan bulur.
