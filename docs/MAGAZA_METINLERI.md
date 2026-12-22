@@ -53,7 +53,7 @@ parti,oyun,arkadaş,kart,tahmin,grup,eğlence,kim,yazdı,soru,cevap,mesaj,toplan
 ```
 
 **Support URL:** https://halilcuneytturhan.github.io/emukim/
-**Marketing URL:** boş
+**Marketing URL:** https://halilcuneytturhan.github.io/ (AdMob `app-ads.txt` doğrulaması için gerekli, boş bırakma)
 **Copyright:** 2026 Emrullah Memduhoğlu
 
 ## App Privacy (reklamla eklenenler)
