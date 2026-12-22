@@ -221,6 +221,9 @@ def satir(txt,z,size,gap,cols,tilt,dip=0,vox=.024):
 def baslik():
     lv,kr,pk='#c3b2ff','#fff4e4','#f08fb0'
     satir('BUNU',.86,1.2,.13,[lv],[-5,4,-3,5]);satir('KİM YAZDI?',-.42,1.62,.14,[kr,kr,kr,lv,lv,lv,lv,lv,pk],[-5,3,-4,4,-3,5,-4,3,10],.16)
+def isim():
+    lv,kr,pk='#c3b2ff','#fff4e4','#f08fb0'
+    satir('EMU KİM',0,1.75,.13,[lv,lv,lv,kr,kr,kr],[-4,3,-3,3,-4,4])
 def yildiz():
     g=mat('#f0b545',.25,0,.6)
     v=[(math.sin(i*math.pi/5)*(1.45 if i%2==0 else .8),math.cos(i*math.pi/5)*(1.45 if i%2==0 else .8)) for i in range(10)]
