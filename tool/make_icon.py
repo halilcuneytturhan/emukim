@@ -34,12 +34,12 @@ def icon(kim,k=1):
         a=(i+.25)*math.pi/6;d.polygon([c]+[(c[0]+math.cos(t)*S*1.5,c[1]+math.sin(t)*S*1.5) for t in(a,a+math.pi/12)],fill=28)
     b.paste((255,255,255),(0,0),rays)
     def add(im,x,y,*a):put(b,wide(im,im.width*k),X(x),X(y),*a)
-    add(wide(load('assets/faces/panda.webp'),960),-150,590);add(wide(load('assets/faces/tilki.webp'),940),1250,540)
-    add(wide(load("assets/faces/kedi.webp"),1130),459,510)
+    add(wide(load('assets/faces/panda.webp'),980),-185,670);add(wide(load('assets/faces/tilki.webp'),980),1250,620)
+    add(wide(load("assets/faces/kedi.webp"),1190),429,600)
     bu=bubble(420,390);add(bu,(S-bu.width)//2,10)
-    top=1390;d=ImageDraw.Draw(b)
+    top=1530;d=ImageDraw.Draw(b)
     d.rectangle((0,X(top)-round(22*k),S,S),fill=(255,240,220));d.rectangle((0,X(top),S,S),fill=NAVY)
-    e=wide(emu(),690);w=wide(crop(kim),700);gap=90;x=(S-e.width-w.width-gap)//2;base=1950
+    e=wide(emu(),530);w=wide(crop(kim),540);gap=72;x=(S-e.width-w.width-gap)//2;base=1975
     add(e,x,base-e.height,10,12,.5);add(w,x+e.width+gap,base-w.height+8,14,14,.6)
     return b
 def main(p):
