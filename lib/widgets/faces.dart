@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
+import 'surfaces.dart';
 
 /// Oyuncuların karakterleri (özgün 3B çizim, assets/faces; kaynak:
 /// tool/render_faces.py).
@@ -54,7 +55,7 @@ const _ratio = 740 / 900;
 
 /// Resimleri önden yükler; ekranlar boş karoyla açılmasın.
 void precacheFaces(BuildContext context) {
-  for (final f in [..._files, 'soru', 'tac']) {
+  for (final f in [..._files, 'soru', 'tac', 'yildiz', 'baslik']) {
     precacheImage(AssetImage('assets/faces/$f.webp'), context);
   }
 }
@@ -63,6 +64,8 @@ class ClayImage extends StatelessWidget {
   const ClayImage(this.file, {super.key});
   const ClayImage.question({super.key}) : file = 'soru';
   const ClayImage.crown({super.key}) : file = 'tac';
+  const ClayImage.star({super.key}) : file = 'yildiz';
+  const ClayImage.title({super.key}) : file = 'baslik';
   final String file;
   @override
   Widget build(BuildContext context) => Image.asset(
@@ -83,7 +86,10 @@ BoxDecoration _tone(
   return BoxDecoration(
     shape: circle ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: circle ? null : BorderRadius.circular(30),
-    border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+    border: Border.all(
+      width: circle ? 1 : 2,
+      color: Colors.white.withValues(alpha: circle ? 0.14 : 0.22),
+    ),
     // karakterin arkasında kendi renginde ışık
     gradient: RadialGradient(
       center: center,
@@ -109,9 +115,13 @@ class FaceTile extends StatelessWidget {
     this.dim = false,
     this.badge,
     this.unnamed = false,
+    this.rays = false,
   });
   final int face;
   final String? name;
+
+  /// Tek başına sahnedeyken arkasında dönen ışınlar.
+  final bool rays;
 
   /// Henüz isim yazılmamış: krem etiket yerine kalemli, soluk etiket.
   final bool unnamed;
@@ -131,6 +141,8 @@ class FaceTile extends StatelessWidget {
       opacity: dim ? 0.25 : 1,
       child: Pressable(
         onTap: onTap,
+        depth: 7,
+        edge: Color.lerp(_hues[face % _hues.length], Colors.black, 0.52)!,
         child: LayoutBuilder(
           builder: (context, c) {
             final w = c.maxWidth, h = c.maxHeight;
@@ -150,15 +162,26 @@ class FaceTile extends StatelessWidget {
                 glow: max(w, ih) * 0.75 / min(w, h),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(29),
+                borderRadius: BorderRadius.circular(28),
                 child: Stack(
                   children: [
+                    if (rays)
+                      Positioned.fill(
+                        child: Loop(
+                          seconds: 24,
+                          builder: (t, _) =>
+                              CustomPaint(painter: RaysPainter(turn: t)),
+                        ),
+                      ),
                     Positioned(
                       bottom: lift,
                       left: (w - ih * _ratio) / 2,
                       width: ih * _ratio,
                       height: ih,
-                      child: ClayImage(_files[face % _files.length]),
+                      child: Breathing(
+                        phase: face / _files.length,
+                        child: ClayImage(_files[face % _files.length]),
+                      ),
                     ),
                     if (name != null)
                       Positioned(
@@ -386,10 +409,14 @@ class PodiumColumn extends StatelessWidget {
     required this.name,
     required this.points,
     required this.share,
+    this.gained = 0,
   });
   final int face;
   final String name;
   final int points;
+
+  /// Bu turda kazanılan.
+  final int gained;
 
   /// 0–1: en yüksek puana oranı.
   final double share;
@@ -404,7 +431,13 @@ class PodiumColumn extends StatelessWidget {
         return Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            SizedBox(height: figure, child: ClayImage(_files[face])),
+            SizedBox(
+              height: figure,
+              child: Breathing(
+                phase: face / _files.length,
+                child: ClayImage(_files[face]),
+              ),
+            ),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.4, end: 0.4 + 0.6 * share),
               duration: const Duration(milliseconds: 800),
@@ -419,9 +452,13 @@ class PodiumColumn extends StatelessWidget {
                 ),
                 alignment: Alignment.topCenter,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(22),
+                  // üstten ışık alan blok
+                  border: Border(
+                    top: BorderSide(
+                      width: 7,
+                      color: Color.lerp(hue, Colors.white, 0.42)!,
+                    ),
                   ),
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -436,14 +473,9 @@ class PodiumColumn extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   child: Column(
                     children: [
-                      Text(
-                        '$points',
-                        style: const TextStyle(
-                          fontSize: 36,
-                          height: 1.1,
-                          fontWeight: FontWeight.w700,
-                          color: EmuColors.play,
-                        ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: StarPoints(points, size: 36),
                       ),
                       ShrinkName(
                         name,
@@ -452,6 +484,16 @@ class PodiumColumn extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      if (gained > 0) ...[
+                        const SizedBox(height: 8),
+                        PopIn(
+                          delay: 0.45,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: GainChip(gained),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -462,6 +504,142 @@ class PodiumColumn extends StatelessWidget {
       },
     );
   }
+}
+
+/// Sürekli hareketler (nefes, ışın). Testler ve "hareketi azalt" kapatır.
+abstract final class Motion {
+  static bool enabled = true;
+}
+
+/// 0–1 arası sonsuz döngü.
+class Loop extends StatefulWidget {
+  const Loop({
+    super.key,
+    required this.seconds,
+    required this.builder,
+    this.child,
+  });
+  final double seconds;
+  final Widget Function(double t, Widget? child) builder;
+  final Widget? child;
+  @override
+  State<Loop> createState() => _LoopState();
+}
+
+class _LoopState extends State<Loop> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: (widget.seconds * 1000).round()),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = Motion.enabled && !MediaQuery.disableAnimationsOf(context);
+    if (on && !_c.isAnimating) _c.repeat();
+    if (!on) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => widget.builder(_c.value, child),
+      child: widget.child,
+    ),
+  );
+}
+
+/// Karakter nefes alır: ayağı yerde, hafifçe esner ve sallanır.
+class Breathing extends StatelessWidget {
+  const Breathing({super.key, required this.child, this.phase = 0});
+  final Widget child;
+  final double phase;
+
+  @override
+  Widget build(BuildContext context) => Loop(
+    seconds: 5.2,
+    builder: (t, child) {
+      final a = (t + phase) * 2 * pi;
+      final breath = sin(a * 2) * 0.014;
+      return Transform(
+        alignment: Alignment.bottomCenter,
+        transform: Matrix4.identity()
+          ..rotateZ(sin(a) * 0.022)
+          ..scaleByDouble(1 - breath * 0.6, 1 + breath, 1, 1),
+        child: child,
+      );
+    },
+    child: child,
+  );
+}
+
+/// Küçükten büyüyerek yerine oturur. [delay]: sürenin ne kadarı beklenir.
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child, this.delay = 0});
+  final Widget child;
+  final double delay;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: Duration(milliseconds: (420 / (1 - delay)).round()),
+    curve: Interval(delay, 1, curve: Curves.easeOutBack),
+    builder: (_, t, child) => Transform.scale(scale: t, child: child),
+    child: child,
+  );
+}
+
+/// Puan: altın yıldız ve sayı.
+class StarPoints extends StatelessWidget {
+  const StarPoints(this.points, {super.key, this.size = 22});
+  final int points;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox.square(dimension: size * 1.0, child: const ClayImage.star()),
+      SizedBox(width: size * 0.14),
+      Text(
+        '$points',
+        style: TextStyle(
+          fontSize: size,
+          height: 1.1,
+          fontWeight: FontWeight.w800,
+          color: EmuColors.play,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Bu turda kazanılan puan.
+class GainChip extends StatelessWidget {
+  const GainChip(this.points, {super.key});
+  final int points;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      color: const Color(0xFFF0B545),
+    ),
+    child: Text(
+      '+$points',
+      style: const TextStyle(
+        fontSize: 16,
+        height: 1.25,
+        fontWeight: FontWeight.w800,
+        color: EmuColors.inkDark,
+      ),
+    ),
+  );
 }
 
 /// Yuvarlak küçük portre.
@@ -499,11 +677,24 @@ class FaceAvatar extends StatelessWidget {
   );
 }
 
-/// Basınca hafifçe küçülen dokunma alanı.
+/// Dokunma alanı. [depth] verilirse kalın bir oyun tuşu gibi durur ve basınca
+/// iner; verilmezse hafifçe küçülür.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.child, this.onTap});
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.depth = 0,
+    this.edge = Colors.black,
+    this.radius = 30,
+  });
   final Widget child;
   final VoidCallback? onTap;
+
+  /// Alt kenarın kalınlığı ve rengi.
+  final double depth;
+  final Color edge;
+  final double radius;
   @override
   State<Pressable> createState() => _PressableState();
 }
@@ -526,15 +717,52 @@ class _PressableState extends State<Pressable> {
         onTapDown: on ? (_) => _set(true) : null,
         onTapUp: on ? (_) => _set(false) : null,
         onTapCancel: on ? () => _set(false) : null,
-        child: AnimatedScale(
-          scale: _down ? 0.965 : 1,
-          duration: const Duration(milliseconds: 130),
-          curve: Curves.easeOut,
-          child: widget.child,
-        ),
+        child: widget.depth > 0
+            ? _key()
+            : AnimatedScale(
+                scale: _down ? 0.965 : 1,
+                duration: const Duration(milliseconds: 130),
+                curve: Curves.easeOut,
+                child: widget.child,
+              ),
       ),
     );
   }
+
+  Widget _key() => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        top: widget.depth * 2,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.edge,
+            borderRadius: BorderRadius.circular(widget.radius),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 14,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.only(bottom: widget.depth),
+        child: AnimatedContainer(
+          duration: Duration(milliseconds: _down ? 50 : 140),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(
+            0,
+            _down ? widget.depth - 1 : 0,
+            0,
+          ),
+          child: widget.child,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Karoları alanı boşluksuz dolduracak satırlara dizer.

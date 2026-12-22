@@ -723,6 +723,8 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         return AnswerComposer(
           key: ValueKey('w${s.roundNo}'),
           question: s.question ?? '',
+          round: s.roundNo,
+          rounds: s.roundCount,
           targetName: s.myTarget == null ? null : s.names[s.myTarget],
           targetFace: s.faces[s.myTarget] ?? 0,
           header: _header(s),

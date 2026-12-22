@@ -1,6 +1,7 @@
 # Oyuncu karakterlerini (assets/faces) Blender ile üretir.
 #   pip install bpy pillow
 #   python tool/render_faces.py CIKTI kedi,tilki,panda,kurbaga,tavsan,ayi,kopek,aslan,koala,penguen,maymun,baykus,soru,tac 740 900 40
+#   python tool/render_faces.py CIKTI baslik 1600 720 64 ; ... yildiz 400 400 64
 # Depo kökünden çalıştırın; PNG'ler sonra webp'ye çevrilir (soru ve tac kenarları kırpılır).
 import bpy,sys,math,os
 from mathutils import Vector,Euler
@@ -187,5 +188,44 @@ def tac():
     fuse(P,g,.035,16)
     for i in range(n):
         a=i/n*2*math.pi;ell((math.sin(a)*1.1,-math.cos(a)*1.1,.82),.15,mat('#f3d9e4',.25,.1,.6))
+def nokta(me):
+    # harfin ayrı duran küçük parçası (İ'nin ve ?'nin noktası)
+    adj={v.index:[] for v in me.vertices}
+    for e in me.edges:a,b=e.vertices;adj[a].append(b);adj[b].append(a)
+    left=set(adj);parts=[]
+    while left:
+        st=[left.pop()];q=set(st)
+        while st:
+            for j in adj[st.pop()]:
+                if j in left:left.discard(j);q.add(j);st.append(j)
+        parts.append(q)
+    H=lambda q:max(me.vertices[i].co.y for i in q)-min(me.vertices[i].co.y for i in q)
+    m=max(map(H,parts));return set().union(*[q for q in parts if H(q)<m*.5])
+def satir(txt,z,size,gap,cols,tilt,dip=0,vox=.024):
+    # hamur harfler: tek tek dizilir, hafif eğik ve zıplak dururlar
+    f=bpy.data.fonts.load(os.getcwd()+'/assets/fonts/PlusJakartaSans_800ExtraBold.ttf');L=[];x=0
+    for ch in txt:
+        if ch==' ':x+=size*.3;continue
+        c=bpy.data.curves.new('t','FONT');c.body=ch;c.font=f;c.size=size;c.extrude=.13;c.offset=-.045;c.bevel_depth=.085;c.bevel_resolution=8
+        o=bpy.data.objects.new('t',c);bpy.context.scene.collection.objects.link(o);bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o=bpy.context.object
+        xs=[v.co.x for v in o.data.vertices];a,b=min(xs),max(xs)
+        dot=nokta(o.data) if ch in 'İ?' else ()
+        for v in o.data.vertices:
+            # nokta gövdeye yapışmasın
+            if v.index in dot:v.co.y+=.16 if ch=='İ' else -.13
+            v.co.x-=(a+b)/2;v.co.y-=size*.35
+        L.append((o,x+(b-a)/2));x+=b-a+gap
+    x-=gap
+    for i,(o,cx) in enumerate(L):
+        u=(cx-x/2)/(x/2);o.rotation_euler=(math.radians(84),math.radians(tilt[i%len(tilt)]),0);o.location=(cx-x/2,0,z-dip*u*u+(.05 if i%2 else -.03));fuse([o],mat(cols[i%len(cols)],.42,.1,.3),.024,6)
+def baslik():
+    lv,kr,pk='#c3b2ff','#fff4e4','#f08fb0'
+    satir('BUNU',.86,1.2,.13,[lv],[-5,4,-3,5]);satir('KİM YAZDI?',-.42,1.62,.14,[kr,kr,kr,lv,lv,lv,lv,lv,pk],[-5,3,-4,4,-3,5,-4,3,10],.16)
+def yildiz():
+    g=mat('#f0b545',.25,0,.6)
+    v=[(math.sin(i*math.pi/5)*(1.45 if i%2==0 else .8),math.cos(i*math.pi/5)*(1.45 if i%2==0 else .8)) for i in range(10)]
+    me=bpy.data.meshes.new('y');n=10
+    me.from_pydata([(x,-.3,z) for x,z in v]+[(x,.3,z) for x,z in v]+[(0,-.62,0),(0,.62,0)],[],[(i,(i+1)%n,20) for i in range(n)]+[((i+1)%n+10,i+10,21) for i in range(n)]+[(i,i+10,(i+1)%n+10,(i+1)%n) for i in range(n)])
+    o=bpy.data.objects.new('y',me);bpy.context.scene.collection.objects.link(o);fuse([o],g,.05,70);o=bpy.context.object;o.scale=(1.08,)*3;o.rotation_euler=(0,math.radians(8),math.radians(-8))
 for n in names:
     reset();globals()[n]();bpy.context.scene.render.filepath=f'{out}/{n}.png';bpy.ops.render.render(write_still=True)

@@ -128,6 +128,8 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
         return AnswerComposer(
           key: ValueKey('write-${m.currentPlayer.id}'),
           question: m.question,
+          round: m.roundNo,
+          rounds: m.totalRounds,
           targetName: target?.name,
           targetFace: target?.face ?? 0,
           onSubmit: m.submitAnswer,

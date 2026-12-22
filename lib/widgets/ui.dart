@@ -15,9 +15,11 @@ class EmuButton extends StatelessWidget {
     required this.onPressed,
     this.secondary = false,
     this.busy = false,
+    this.icon,
   });
 
   final String label;
+  final IconData? icon;
   final VoidCallback? onPressed;
   final bool secondary;
   final bool busy;
@@ -26,39 +28,38 @@ class EmuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
     final fg = secondary ? EmuColors.ink : EmuColors.inkDark;
-    final radius = BorderRadius.circular(32);
-    return Pressable(
-      onTap: enabled
-          ? () {
-              HapticFeedback.lightImpact();
-              onPressed!();
-            }
-          : null,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 180),
-        opacity: enabled || busy ? 1 : 0.38,
+    final radius = BorderRadius.circular(26);
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 180),
+      opacity: enabled || busy ? 1 : 0.38,
+      child: Pressable(
+        depth: secondary ? 5 : 7,
+        radius: 26,
+        edge: secondary ? const Color(0xFF221B49) : const Color(0xFFC08F62),
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              }
+            : null,
         child: Container(
-          constraints: BoxConstraints(minHeight: secondary ? 56 : 64),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          constraints: BoxConstraints(minHeight: secondary ? 52 : 62),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           alignment: Alignment.center,
-          decoration: secondary
-              ? glass(radius: 32, alpha: 0.08)
-              : BoxDecoration(
-                  borderRadius: radius,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFFF6E9), EmuColors.play],
-                  ),
-                  boxShadow: [
-                    if (enabled)
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.30),
-                        blurRadius: 22,
-                        offset: const Offset(0, 10),
-                      ),
-                  ],
-                ),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              width: 2,
+              color: Colors.white.withValues(alpha: secondary ? 0.14 : 0.65),
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: secondary
+                  ? const [Color(0xFF54489A), Color(0xFF423780)]
+                  : const [Color(0xFFFFF6E9), Color(0xFFF6DFC0)],
+            ),
+          ),
           child: busy
               ? SizedBox.square(
                   dimension: 22,
@@ -66,14 +67,23 @@ class EmuButton extends StatelessWidget {
                 )
               : FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w700,
-                      fontSize: secondary ? 17 : 21,
-                      letterSpacing: -0.3,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 32, color: fg),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: FontWeight.w800,
+                          fontSize: secondary ? 17 : (icon != null ? 26 : 22),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
         ),
@@ -196,34 +206,36 @@ class AddTile extends StatelessWidget {
     excludeSemantics: true,
     child: Pressable(
       onTap: onTap,
-      child: Container(
-        decoration: glass(radius: 30, alpha: 0.04),
-        padding: const EdgeInsets.all(8),
-        alignment: Alignment.center,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: glass(radius: 28, alpha: 0.10),
-                child: const Icon(
-                  Icons.add_rounded,
-                  size: 28,
-                  color: EmuColors.play,
-                ),
+      child: DashedSlot(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: glass(radius: 28, alpha: 0.10),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      size: 28,
+                      color: EmuColors.play,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: EmuColors.inkSoft,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: EmuColors.inkSoft,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -254,7 +266,7 @@ class HandoffView extends StatelessWidget {
       bottom: EmuButton(label: 'Benim!', onPressed: onReady),
       child: Column(
         children: [
-          Expanded(child: FaceTile(face: face)),
+          Expanded(child: FaceTile(face: face, rays: true)),
           const SizedBox(height: 18),
           const SizedBox(
             height: 28,
@@ -305,13 +317,28 @@ class CountdownText extends StatelessWidget {
     final s = secondsLeft.clamp(0, 5999);
     final t =
         '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
-    return Text(
-      t,
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        fontFeatures: const [FontFeature.tabularFigures()],
-        color: s <= 10 ? EmuColors.roseLight : EmuColors.ink,
+    final hot = s <= 10;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 4, 12, 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: hot ? const Color(0xFFC4566B) : const Color(0x33060A1C),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_rounded, size: 18, color: EmuColors.play),
+          const SizedBox(width: 5),
+          Text(
+            t,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+              color: EmuColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }

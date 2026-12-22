@@ -171,11 +171,28 @@ class _HomeScreenState extends State<HomeScreen> {
     final saved = _saved;
     return EmuPage(
       fillMin: 300,
-      header: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-        child: Row(
-          children: [
-            ValueListenableBuilder<bool>(
+      header: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 2),
+            child: Center(
+              child: SizedBox(
+                height: (MediaQuery.sizeOf(context).height * 0.125).clamp(
+                  62.0,
+                  124.0,
+                ),
+                child: Semantics(
+                  label: 'Bunu kim yazdı?',
+                  image: true,
+                  child: const PopIn(child: ClayImage.title()),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 8,
+            top: 4,
+            child: ValueListenableBuilder<bool>(
               valueListenable: Fx.soundOn,
               builder: (context, on, _) => IconButton(
                 tooltip: on ? 'Sesi kapat' : 'Sesi aç',
@@ -186,25 +203,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            const Expanded(
-              child: SizedBox(
-                height: 48,
-                child: AutoText('Bunu kim yazdı?', max: 24),
-              ),
-            ),
-            IconButton(
+          ),
+          Positioned(
+            right: 8,
+            top: 4,
+            child: IconButton(
               tooltip: 'Gizlilik ve veriler',
               onPressed: () => _open(const PrivacyScreen()),
               icon: const Icon(Icons.shield_outlined, color: EmuColors.inkSoft),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           EmuButton(
             label: saved == null ? 'Oyna' : 'Devam et',
+            icon: Icons.play_arrow_rounded,
             onPressed: saved == null
                 ? _newGame
                 : () => _open(OfflineGameScreen(match: saved)),

@@ -121,8 +121,19 @@ class _FinalViewState extends State<FinalView> {
                 for (final id in win)
                   FaceTile(
                     face: widget.faces[id] ?? 0,
+                    rays: true,
                     name: win.length == 1 ? null : names[id],
                     note: win.length == 1 ? null : '${totals[id]} puan',
+                    badge: win.length == 1
+                        ? Container(
+                            padding: const EdgeInsets.fromLTRB(10, 5, 14, 5),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              color: const Color(0x80101830),
+                            ),
+                            child: StarPoints(totals[id] ?? 0, size: 28),
+                          )
+                        : null,
                   ),
               ],
             ),

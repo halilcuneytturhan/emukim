@@ -21,9 +21,13 @@ class AnswerComposer extends StatefulWidget {
     this.busy = false,
     this.header,
     this.secondsLeft,
+    this.round = 1,
+    this.rounds = 1,
   });
 
   final String question;
+  final int round;
+  final int rounds;
 
   /// Son tur: gizlice taklit edilecek kişi.
   final String? targetName;
@@ -104,9 +108,14 @@ class _AnswerComposerState extends State<AnswerComposer> {
             const SizedBox(height: 12),
           ],
           Expanded(
-            child: BigCard(
-              padding: const EdgeInsets.all(18),
-              child: AutoText(widget.question),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+              child: GameCard(
+                tag: widget.rounds < 2
+                    ? null
+                    : RoundDots(round: widget.round, rounds: widget.rounds),
+                child: AutoText(widget.question, max: 32),
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -406,11 +415,7 @@ class _RevealStepperState extends State<RevealStepper> {
                   ScaleTransition(scale: a, child: child),
               child: _shown
                   ? _author(c)
-                  : BigCard(
-                      key: ValueKey('gizli$_i'),
-                      padding: const EdgeInsets.symmetric(vertical: 36),
-                      child: const Center(child: ClayImage.question()),
-                    ),
+                  : _MysteryTile(key: ValueKey('gizli$_i')),
             ),
           ),
         ],
@@ -427,6 +432,7 @@ class _RevealStepperState extends State<RevealStepper> {
           child: FaceTile(
             face: widget.faces[c.authorId] ?? 0,
             name: widget.names[c.authorId] ?? '?',
+            rays: true,
           ),
         ),
         if (target != null)
@@ -464,6 +470,45 @@ class _RevealStepperState extends State<RevealStepper> {
   }
 }
 
+/// Yazar açılmadan önceki kapalı kutu.
+class _MysteryTile extends StatelessWidget {
+  const _MysteryTile({super.key});
+  @override
+  Widget build(BuildContext context) => Pressable(
+    depth: 7,
+    edge: const Color(0xFF2B2358),
+    child: Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          width: 2,
+          color: Colors.white.withValues(alpha: 0.22),
+        ),
+        gradient: const RadialGradient(
+          radius: 0.8,
+          colors: [Color(0xFF6E5DB4), Color(0xFF41357E)],
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Loop(
+          seconds: 24,
+          builder: (t, child) => CustomPaint(
+            painter: RaysPainter(turn: t),
+            child: child,
+          ),
+          child: const Center(
+            child: FractionallySizedBox(
+              heightFactor: 0.8,
+              child: Breathing(child: ClayImage.question()),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Verdict extends StatelessWidget {
   const _Verdict({required this.face, required this.name, required this.right});
   final int face;
@@ -481,21 +526,28 @@ class _Verdict extends StatelessWidget {
             child: FaceAvatar(
               face,
               size: 54,
-              badge: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: right
-                      ? const Color(0xFF3DA47A)
-                      : const Color(0xFFC4566B),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: EmuColors.paper, width: 2),
-                ),
-                child: Icon(
-                  right ? Icons.check_rounded : Icons.close_rounded,
-                  size: 14,
-                  color: Colors.white,
-                ),
-              ),
+              // bilen yıldız (puan) kazanır
+              badge: right
+                  ? const PopIn(
+                      delay: 0.5,
+                      child: SizedBox.square(
+                        dimension: 28,
+                        child: ClayImage.star(),
+                      ),
+                    )
+                  : Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFC4566B),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: EmuColors.paper, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -512,6 +564,32 @@ class _Verdict extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
+      ],
+    ),
+  );
+}
+
+/// Maçın kaçıncı turunda olunduğu: dolan noktalar.
+class RoundDots extends StatelessWidget {
+  const RoundDots({super.key, required this.round, required this.rounds});
+  final int round;
+  final int rounds;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Tur $round, toplam $rounds',
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= rounds; i++)
+          Container(
+            width: i == round ? 26 : 11,
+            height: 11,
+            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              color: i <= round ? EmuColors.play : const Color(0x3DFFFFFF),
+            ),
+          ),
       ],
     ),
   );
@@ -554,6 +632,7 @@ class ScoreBoard extends StatelessWidget {
               face: faces[e.key] ?? 0,
               name: names[e.key] ?? '?',
               points: e.value,
+              gained: gained?[e.key] ?? 0,
               share: e.value / best,
             ),
           ),
@@ -609,23 +688,9 @@ class ScoreRows extends StatelessWidget {
                 if ((gained?[r.key] ?? 0) > 0)
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
-                    child: Text(
-                      '+${gained![r.key]}',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: EmuColors.inkSoft,
-                      ),
-                    ),
+                    child: PopIn(delay: 0.4, child: GainChip(gained![r.key]!)),
                   ),
-                Text(
-                  '${r.value}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: EmuColors.play,
-                  ),
-                ),
+                StarPoints(r.value),
               ],
             ),
           ),
