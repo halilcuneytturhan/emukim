@@ -1,10 +1,11 @@
-# EmuKim: devam notu (22 Aralık 2026)
+# EmuKim: devam notu (23 Aralık 2026)
 
 ## Nerede kaldık
 Sade sürüm, yeni logo ve 22 Aralık online düzeltmeleri main'de. Hepsi birleşik haldeyken `flutter analyze`
 temiz, testlerin hepsi geçti. **Yeni build (Codemagic #2, build
 numarası 102, commit 8bfe6ca) 22 Aralık'ta yeşil bitti, TestFlight'ta ve 1.0 sayfasında seçili.** 23 Aralık'ta
-iPhone'da online maç (1 telefon + 2 sanal oyuncu, 3 tur) sorunsuz bitti. App Store incelemesine gönderim yapılmadı.
+iPhone'da online maç (1 telefon + 2 sanal oyuncu, 3 tur) sorunsuz bitti. **1.0 (102) 23 Aralık 01:15'te App Store
+incelemesine gönderildi, durum: Waiting for Review.** Onaylanınca elle yayınlanacak.
 
 Gizlilik metni 1.2 (reklamlı, 22 Aralık) canlı sitede. Site `halilcuneytturhan/halilcuneytturhan.github.io` reposunun
 `emukim/` klasöründen yayınlanır; `docs/site/` değişince 3 dosya oraya da kopyalanıp push edilir.
@@ -13,8 +14,8 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 ## Sıradaki adımlar
 1. TestFlight'tan 102'yi kur: 2. maçın sonunda geçiş reklamı, "Reklam izle, 1 tur daha", reklama tıklama.
 2. Online maç tamam (23 Aralık). Denenmeyen: 3 gerçek telefon ve şikâyetin `reports` tablosuna düşmesi.
-3. App Store Connect 1.0 sayfası tamam (22 Aralık): görüntüler, metinler, reklam beyanları, build 102, elle yayın.
-4. Deneme temizse: Add for Review → Submit (Version Release "Manually release" seçili).
+3. Apple'ın cevabını bekle (Apple "48 saate kadar" diyor). Onay gelirse App Store Connect → 1.0 → Release this version.
+4. İnceleme sürerken yeni build seçilmez, metin değiştirilmez.
    Ekran kaydı şart değil: inceleme notu 5 Aralık'ta kayıtsız gönderime göre düzeltildi, "istenirse veririz"
    diyor. Çekilecekse liste aynı dosyanın sonunda.
 5. Ret gelirse Resolution Center mesajının tamamı Claude'a verilir; yeniden gönderirken "Reply to App Review"
