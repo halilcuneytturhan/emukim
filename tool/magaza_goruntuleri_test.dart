@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Mağaza ekran görüntülerini uygulamanın kendi ekranlarından çeker:
 //   flutter test tool/magaza_goruntuleri_test.dart
 import 'dart:io';
