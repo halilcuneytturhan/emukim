@@ -78,5 +78,8 @@ Eskiler (User ID, Other User Content) aynen kalır. Yaş derecelendirmesinde "Ad
 6. Kazanan
 7. Online oda
 
-21 Aralık 2026 tasarımı; uygulamanın kendi ekranlarından, örnek isimlerle, tam çözünürlükte çekildi.
-22 Aralık'ta `iphone_6.3` takımı App Store Connect'e yüklendi, eski 7 görüntü kaldırıldı.
+26 Aralık 2026 tasarımı (çuha masa, oyun kartları); uygulamanın kendi ekranlarından, örnek isimlerle çekilir:
+`flutter test tool/magaza_goruntuleri_test.dart`. Bu takım App Store Connect'e henüz yüklenmedi; yeni görünümlü
+build ile birlikte yüklenmeli.
+
+22 Aralık'ta eski tasarımın `iphone_6.3` takımı App Store Connect'e yüklendi, eski 7 görüntü kaldırıldı.

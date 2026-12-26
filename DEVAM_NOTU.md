@@ -40,6 +40,12 @@ Uygulama içi gizlilik ekranı da aynı metne göre güncel.
 - Codemagic yeni hesapta: emukim eklendi, build numarası sayaç + 100. İmza profili "EmuKim App Store 2"
   (eski "EmuKim App Store" profili eski sertifikaya bağlı, Codemagic'ten çıkarıldı; build #1 bu yüzden düşmüştü).
 
+## 26 Aralık 2026: yeni görünüm
+- Yeşil çuha masa, basılı oyun kartları, kareli kâğıda yazılmış cevaplar, köşesi oyuk etiket düğmeler. Yazı tipleri
+  Podkova, Coustard, Kalam; ikonlar `lib/widgets/glyphs.dart`. Kurallar ve sunucu değişmedi.
+- Aşağıdaki 21 Aralık görünüm notları (lacivert zemin, cam yüzey, balon) ve `docs/ekranlar` artık eski.
+- Mağaza görüntüleri yenilendi (`tool/magaza_goruntuleri_test.dart`), App Store Connect'e yüklenmedi.
+
 ## 21 Aralık 2026: çok sade sürüm
 - Ana ekran tek sayfa: hayvan resimleri + OYNA. Deste, kurallar, istatistik, maç ayarları, kendi kartlar,
   en komik oylaması ve rozetler kaldırıldı. Sunucuda değişiklik yok (kullanılmayan RPC'ler duruyor).
