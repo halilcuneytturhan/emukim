@@ -150,7 +150,7 @@ class _OfflineGameScreenState extends State<OfflineGameScreen>
   Widget _body() {
     switch (m.stage) {
       case OfflineStage.roundIntro: // yalnızca bir an; startRound hemen geçer
-        return const Scaffold(backgroundColor: EmuColors.paper);
+        return const Scaffold(backgroundColor: EmuColors.felt);
       case OfflineStage.handoffWrite:
       case OfflineStage.handoffGuess:
         return HandoffView(

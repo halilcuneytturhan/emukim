@@ -68,19 +68,22 @@ flutter:
   assets:
     - assets/brand/
     - assets/faces/
+    - assets/doku/
     - assets/sounds/
   fonts:
-    - family: Jakarta
+    - family: Podkova
       fonts:
-        - asset: assets/fonts/PlusJakartaSans_400Regular.ttf
-        - asset: assets/fonts/PlusJakartaSans_500Medium.ttf
+        - asset: assets/fonts/Podkova-500.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans_600SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/PlusJakartaSans_700Bold.ttf
+        - asset: assets/fonts/Podkova-700.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans_800ExtraBold.ttf
-          weight: 800
+    - family: Coustard
+      fonts:
+        - asset: assets/fonts/Coustard-Black.ttf
+          weight: 900
+    - family: Kalam
+      fonts:
+        - asset: assets/fonts/Kalam-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

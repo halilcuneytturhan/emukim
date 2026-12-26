@@ -15,6 +15,7 @@ import '../online/online_service.dart';
 import '../theme/palette.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/faces.dart';
+import '../widgets/glyphs.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
@@ -219,6 +220,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
+                          color: EmuColors.inkDark,
                         ),
                         decoration: const InputDecoration(
                           hintText: 'Takma adın',
@@ -239,7 +241,7 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: EmuColors.roseLight)),
+            Text(_error!, style: const TextStyle(color: EmuColors.alarm)),
             TextButton(onPressed: _init, child: const Text('Tekrar dene')),
           ],
           const SizedBox(height: 14),
@@ -276,24 +278,31 @@ class _OnlineEntryScreenState extends State<OnlineEntryScreen> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   onChanged: (_) => setState(() {}),
                   style: const TextStyle(
-                    fontSize: 28,
+                    fontFamily: kDisplay,
+                    fontSize: 27,
                     letterSpacing: 6,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
+                    color: EmuColors.inkDark,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Oda kodu',
                     hintStyle: const TextStyle(
                       fontSize: 20,
                       letterSpacing: 0,
-                      fontWeight: FontWeight.w600,
-                      color: EmuColors.inkSoft,
+                      fontFamily: 'Podkova',
+                      fontWeight: FontWeight.w500,
+                      color: EmuColors.pencil,
                     ),
                     counterText: '',
                     // yazı ortada kalsın diye iki yanda eşit boşluk
                     prefixIcon: const SizedBox(width: 48),
                     suffixIcon: IconButton(
                       tooltip: 'Panodan yapıştır',
-                      icon: const Icon(Icons.content_paste_rounded),
+                      icon: const EmuIcon(
+                        Glyph.paste,
+                        size: 21,
+                        color: EmuColors.pencil,
+                      ),
                       onPressed: _pasteCode,
                     ),
                   ),
@@ -563,7 +572,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
               padding: const EdgeInsets.only(top: 80),
               child: Center(
                 child: svc.error == null
-                    ? const CircularProgressIndicator(color: EmuColors.lavender)
+                    ? const CircularProgressIndicator(color: EmuColors.ink)
                     : Text(svc.error!, textAlign: TextAlign.center),
               ),
             ),
@@ -579,11 +588,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
         if (svc.error != null)
           const Padding(
             padding: EdgeInsets.only(right: 8),
-            child: Icon(
-              Icons.wifi_off_rounded,
-              color: EmuColors.roseLight,
-              size: 20,
-            ),
+            child: EmuIcon(Glyph.offline, color: EmuColors.alarm, size: 20),
           ),
         if (s.secondsLeft() != null && s.phase != 'finished')
           CountdownText(secondsLeft: s.secondsLeft()!),
@@ -595,7 +600,7 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
   Widget _moderationButton(OnlineState s) => IconButton(
     tooltip: 'Oyuncuyu şikâyet et veya engelle',
     onPressed: () => _moderationSheet(s),
-    icon: const Icon(Icons.flag_outlined, size: 20, color: EmuColors.ink),
+    icon: const EmuIcon(Glyph.flag, size: 19, color: EmuColors.ink),
   );
 
   /// Odadaki oyunculardan birini şikâyet etme / engelleme listesi.
@@ -883,11 +888,12 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                       child: Text(
                         s.code,
                         style: const TextStyle(
-                          fontSize: 50,
-                          height: 1.1,
+                          fontFamily: kDisplay,
+                          fontSize: 48,
+                          height: 1.2,
                           letterSpacing: 6,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          color: EmuColors.red,
                         ),
                       ),
                     ),
@@ -924,13 +930,15 @@ class _OnlineRoomScreenState extends State<OnlineRoomScreen>
                             ),
                             padding: EdgeInsets.zero,
                             style: IconButton.styleFrom(
-                              backgroundColor: EmuColors.paper.withValues(
-                                alpha: 0.55,
+                              backgroundColor: EmuColors.stock,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(3),
                               ),
                             ),
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: EmuColors.ink,
+                            icon: const EmuIcon(
+                              Glyph.close,
+                              size: 14,
+                              color: EmuColors.red,
                             ),
                           )
                         : null,
@@ -968,12 +976,12 @@ class _EmojiBubble extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(e.emoji, style: const TextStyle(fontSize: 38)),
+          ReactionStamp(e.emoji, size: 26),
           Text(
             e.from,
             style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
               color: EmuColors.inkSoft,
             ),
           ),
@@ -983,34 +991,80 @@ class _EmojiBubble extends StatelessWidget {
   }
 }
 
-/// Odadakilere anlık emoji tepkisi gönderir.
+/// Tepkiler ekranda damga olarak görünür. Kanaldan giden değer değişmedi;
+/// eski sürümle aynı odada oynanabilir.
+const _stamps = {
+  '😂': ('HAHA', EmuColors.red),
+  '😱': ('OHA', EmuColors.blue),
+  '🫣': ('EYVAH', EmuColors.plum),
+  '🔥': ('YANDIK', EmuColors.ochre),
+  '👏': ('BRAVO', EmuColors.green),
+  '🤔': ('HMM', EmuColors.inkDark),
+};
+
+class ReactionStamp extends StatelessWidget {
+  const ReactionStamp(this.emoji, {super.key, this.size = 15});
+  final String emoji;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final (word, color) = _stamps[emoji] ?? (emoji, EmuColors.inkDark);
+    return Transform.rotate(
+      angle: -0.07,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: size * .4),
+        decoration: BoxDecoration(
+          color: EmuColors.stock,
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: color, width: size * .13),
+        ),
+        child: Text(
+          word,
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            fontFamily: kDisplay,
+            fontWeight: FontWeight.w900,
+            fontSize: size,
+            height: 1.5,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Odadakilere anlık tepki damgası basar.
 class ReactionBar extends StatelessWidget {
   const ReactionBar({super.key, required this.onReact});
   final void Function(String emoji) onReact;
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: glass(radius: 30),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          for (final e in OnlineService.reactionEmojis)
-            Semantics(
+  Widget build(BuildContext context) => SizedBox(
+    height: 60,
+    child: Row(
+      children: [
+        for (final e in OnlineService.reactionEmojis)
+          Expanded(
+            child: Semantics(
               button: true,
-              label: 'Tepki: $e',
-              child: InkResponse(
-                radius: 26,
+              label: 'Tepki: ${_stamps[e]?.$1 ?? e}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onReact(e),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(e, style: const TextStyle(fontSize: 26)),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ReactionStamp(e),
+                    ),
+                  ),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
 }

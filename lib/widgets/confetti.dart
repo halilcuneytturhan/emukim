@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
 
-/// Kazanan ekranı için hafif konfeti yağmuru (paket gerektirmez).
+/// Kazanan ekranı için hafif kart yağmuru (paket gerektirmez).
 class Confetti extends StatefulWidget {
   const Confetti({super.key, this.duration = const Duration(seconds: 4)});
   final Duration duration;
@@ -19,7 +19,7 @@ class _ConfettiState extends State<Confetti>
     duration: widget.duration,
   )..forward();
   final _rng = Random(11);
-  late final List<_Bit> _bits = List.generate(90, (_) => _Bit(_rng));
+  late final List<_Bit> _bits = List.generate(56, (_) => _Bit(_rng));
 
   @override
   void dispose() {
@@ -50,12 +50,12 @@ class _Bit {
       speed = 0.7 + r.nextDouble() * 0.6,
       drift = (r.nextDouble() - 0.5) * 0.25,
       spin = (r.nextDouble() - 0.5) * 14,
-      w = 6 + r.nextDouble() * 6,
+      w = 10 + r.nextDouble() * 7,
       color = const [
-        EmuColors.play,
-        EmuColors.lavender,
-        EmuColors.roseLight,
-        EmuColors.goldLight,
+        EmuColors.red,
+        EmuColors.blue,
+        EmuColors.stock,
+        EmuColors.mustard,
       ][r.nextInt(4)];
   final double x, delay, speed, drift, spin, w;
   final Color color;
@@ -74,17 +74,23 @@ class _ConfettiPainter extends CustomPainter {
       if (lt <= 0) continue;
       final y = -20 + lt * b.speed * (size.height + 60);
       final x = (b.x + b.drift * sin(lt * 6)) * size.width;
-      p.color = b.color.withValues(alpha: (1 - lt * 0.6));
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(lt * b.spin);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset.zero, width: b.w, height: b.w * 0.5),
-          const Radius.circular(2),
-        ),
-        p,
+      // havada dönen küçük oyun kartları
+      canvas.scale(cos(lt * b.spin * 1.3 + b.x * 6), 1);
+      final r = Rect.fromCenter(
+        center: Offset.zero,
+        width: b.w,
+        height: b.w * 1.4,
       );
+      final a = (1 - lt * 0.5);
+      canvas
+        ..drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(1.5)),
+          p..color = EmuColors.stock.withValues(alpha: a),
+        )
+        ..drawRect(r.deflate(1.8), p..color = b.color.withValues(alpha: a));
       canvas.restore();
     }
   }

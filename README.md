@@ -65,6 +65,9 @@ Anahtarlar verilmezse uygulama çalışır, online girişte yapılandırma mesaj
 | `lib/online/online_service.dart` | Supabase RPC + Realtime istemcisi |
 | `lib/feedback/sfx.dart` | Ses/titreşim (`assets/sounds`, gerçek kayıt; `tool/ses/emukim.py`, kaynaklar `tool/ses/KAYNAK.md`) |
 | `lib/widgets/faces.dart` | Oyuncu resimleri (`assets/faces`, özgün 3B; `tool/render_faces.py` ile Blender'dan), alanı dolduran ızgara, sığan en büyük yazı |
+| `lib/theme/palette.dart` | Görünüm: yeşil çuha masa, karton kartlar, baskı mürekkepleri, köşesi oyuk etiket düğmeler |
+| `lib/widgets/glyphs.dart` | Oyunun kendi çizdiği işaretler (hazır ikon paketi kullanılmaz) |
+| `lib/widgets/surfaces.dart` | Çuha, oyun kartı, kart sırtı, kareli kâğıt |
 | `lib/widgets/` | Ortak düğme/sayfa, oyun ekranı parçaları |
 | `supabase/migrations/` | Şema, RLS ve sunucu fonksiyonları |
 
@@ -80,4 +83,4 @@ supabase/tests/run_local.sh       # yerel PostgreSQL 16 ile migration + sunucu t
 
 ## Lisanslar
 
-Yazı tipleri: Plus Jakarta Sans, SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).
+Yazı tipleri: Podkova, Coustard ve Kalam, SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).

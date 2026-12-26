@@ -14,6 +14,7 @@ import '../game/rules.dart';
 import '../theme/palette.dart';
 import '../widgets/faces.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/glyphs.dart';
 import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 
@@ -87,7 +88,11 @@ class _FinalViewState extends State<FinalView> {
             ? null
             : IconButton(
                 tooltip: 'En çok yanıltan cevabı paylaş',
-                icon: const Icon(Icons.ios_share_rounded, color: EmuColors.ink),
+                icon: const EmuIcon(
+                  Glyph.share,
+                  size: 23,
+                  color: EmuColors.ink,
+                ),
                 onPressed: () => showShareSheet(
                   context,
                   question: questionOf(fool.round),
@@ -120,7 +125,7 @@ class _FinalViewState extends State<FinalView> {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: EmuButton(
                               label: 'Reklam izle, 1 tur daha',
-                              icon: Icons.play_circle_fill_rounded,
+                              icon: Glyph.film,
                               secondary: true,
                               onPressed: widget.onBonusRound,
                             ),
@@ -137,6 +142,7 @@ class _FinalViewState extends State<FinalView> {
             child: AutoText(
               win.length == 1 ? '${names[win.first]} kazandı!' : 'Berabere!',
               max: 32,
+              font: kDisplay,
             ),
           ),
           const SizedBox(height: 10),
@@ -151,12 +157,11 @@ class _FinalViewState extends State<FinalView> {
                     note: win.length == 1 ? null : '${totals[id]} puan',
                     badge: win.length == 1
                         ? Container(
-                            padding: const EdgeInsets.fromLTRB(10, 5, 14, 5),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              color: const Color(0x80101830),
+                            padding: const EdgeInsets.symmetric(horizontal: 9),
+                            decoration: stockBox(radius: 3, shadow: false),
+                            child: OnStock(
+                              child: StarPoints(totals[id] ?? 0, size: 30),
                             ),
-                            child: StarPoints(totals[id] ?? 0, size: 28),
                           )
                         : null,
                   ),
@@ -187,7 +192,7 @@ class _CrownDrop extends StatelessWidget {
         child: child,
       ),
     ),
-    child: const ClayImage.crown(),
+    child: const EmuIcon(Glyph.crown, size: 72, color: EmuColors.mustard),
   );
 }
 
@@ -200,10 +205,6 @@ Future<void> showShareSheet(
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: EmuColors.paper,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
     builder: (_) =>
         _ShareSheet(question: question, answer: answer, author: author),
   );
@@ -320,7 +321,7 @@ class ShareCardImage extends StatelessWidget {
         child: MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.noScaling),
-          child: NightBackground(
+          child: TableTop(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(28, 40, 28, 32),
               child: Column(
@@ -333,12 +334,8 @@ class ShareCardImage extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   Expanded(
-                    child: AnswerBubble(
-                      child: AutoText(
-                        answer,
-                        max: 34,
-                        color: EmuColors.inkDark,
-                      ),
+                    child: AnswerSlip(
+                      child: AutoText(answer, max: 36, font: kHand),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -346,8 +343,8 @@ class ShareCardImage extends StatelessWidget {
                     height: 44,
                     child: AutoText(
                       author ?? 'Bunu kim yazdı?',
-                      max: 24,
-                      color: EmuColors.play,
+                      max: 26,
+                      font: kDisplay,
                     ),
                   ),
                 ],

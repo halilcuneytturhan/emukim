@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
 import 'faces.dart';
+import 'glyphs.dart';
 import 'surfaces.dart';
 
-/// Ana düğme krem ve dolu; ikincil düğme cam gibi saydam.
+/// Ana düğme kırmızı basılı etiket; ikincil düğme çuhaya gömülü koyu etiket.
 class EmuButton extends StatelessWidget {
   const EmuButton({
     super.key,
@@ -19,7 +20,7 @@ class EmuButton extends StatelessWidget {
   });
 
   final String label;
-  final IconData? icon;
+  final Glyph? icon;
   final VoidCallback? onPressed;
   final bool secondary;
   final bool busy;
@@ -27,72 +28,92 @@ class EmuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    final fg = secondary ? EmuColors.ink : EmuColors.inkDark;
-    final radius = BorderRadius.circular(26);
+    const fg = EmuColors.stock;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
-      opacity: enabled || busy ? 1 : 0.38,
+      opacity: enabled || busy ? 1 : 0.5,
       child: Pressable(
-        depth: secondary ? 5 : 7,
-        radius: 26,
-        edge: secondary ? const Color(0xFF221B49) : const Color(0xFFC08F62),
+        depth: secondary ? 3 : 5,
+        ticket: true,
+        edge: secondary || !(enabled || busy)
+            ? const Color(0xFF0A2219)
+            : EmuColors.redDark,
         onTap: enabled
             ? () {
                 HapticFeedback.lightImpact();
                 onPressed!();
               }
             : null,
-        child: Container(
-          constraints: BoxConstraints(minHeight: secondary ? 52 : 62),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-              width: 2,
-              color: Colors.white.withValues(alpha: secondary ? 0.14 : 0.65),
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: secondary
-                  ? const [Color(0xFF54489A), Color(0xFF423780)]
-                  : const [Color(0xFFFFF6E9), Color(0xFFF6DFC0)],
-            ),
+        child: CustomPaint(
+          painter: _LabelPainter(
+            secondary || !(enabled || busy)
+                ? EmuColors.feltDark
+                : EmuColors.red,
           ),
-          child: busy
-              ? SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
-                )
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(icon, size: 32, color: fg),
-                        const SizedBox(width: 6),
-                      ],
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: fg,
-                          fontWeight: FontWeight.w800,
-                          fontSize: secondary ? 17 : (icon != null ? 26 : 22),
-                          letterSpacing: -0.3,
+          child: Container(
+            constraints: BoxConstraints(minHeight: secondary ? 52 : 62),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+            alignment: Alignment.center,
+            child: busy
+                ? const SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.6,
+                      color: fg,
+                    ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          EmuIcon(icon!, size: secondary ? 19 : 21, color: fg),
+                          const SizedBox(width: 11),
+                        ],
+                        Text(
+                          label,
+                          style: TextStyle(
+                            color: fg,
+                            fontFamily: kDisplay,
+                            fontWeight: FontWeight.w900,
+                            height: 1.35,
+                            fontSize: secondary ? 16 : 23,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Ekran iskeleti: gece zemini + güvenli alan + kaydırılabilir içerik.
+/// İçe oyuk köşeli etiket ve içindeki ince çerçeve.
+class _LabelPainter extends CustomPainter {
+  const _LabelPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    canvas
+      ..drawPath(TicketBorder.of(r, 9), Paint()..color = color)
+      ..drawPath(
+        TicketBorder.of(r.deflate(4), 9),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = EmuColors.stock.withValues(alpha: .75),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_LabelPainter o) => o.color != color;
+}
+
+/// Ekran iskeleti: çuha + güvenli alan + kaydırılabilir içerik.
 class EmuPage extends StatelessWidget {
   const EmuPage({
     super.key,
@@ -132,7 +153,7 @@ class EmuPage extends StatelessWidget {
           );
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      body: NightBackground(
+      body: TableTop(
         // Liste öğelerinin dokunma efektleri zeminin üstünde görünsün
         child: Material(
           type: MaterialType.transparency,
@@ -171,7 +192,7 @@ class TopBar extends StatelessWidget {
             IconButton(
               tooltip: 'Kapat',
               onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, color: EmuColors.ink),
+              icon: const EmuIcon(Glyph.close, size: 20, color: EmuColors.ink),
             )
           else
             const SizedBox(width: 12),
@@ -180,8 +201,9 @@ class TopBar extends StatelessWidget {
               child: Text(
                 title!,
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: kDisplay,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             )
@@ -214,22 +236,13 @@ class AddTile extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Column(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: glass(radius: 28, alpha: 0.10),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      size: 28,
-                      color: EmuColors.play,
-                    ),
-                  ),
+                  const EmuIcon(Glyph.add, size: 34, color: EmuColors.ink),
                   const SizedBox(height: 10),
                   Text(
                     label,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                       color: EmuColors.inkSoft,
                     ),
                   ),
@@ -279,7 +292,7 @@ class HandoffView extends StatelessWidget {
           ),
           SizedBox(
             height: 60,
-            child: AutoText('${dativeName(name)} ver', max: 42),
+            child: AutoText('${dativeName(name)} ver', max: 38, font: kDisplay),
           ),
         ],
       ),
@@ -321,13 +334,13 @@ class CountdownText extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(9, 4, 12, 4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: hot ? const Color(0xFFC4566B) : const Color(0x33060A1C),
+        borderRadius: BorderRadius.circular(4),
+        color: hot ? EmuColors.red : EmuColors.feltDark,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.timer_rounded, size: 18, color: EmuColors.play),
+          const EmuIcon(Glyph.hourglass, size: 16, color: EmuColors.ink),
           const SizedBox(width: 5),
           Text(
             t,

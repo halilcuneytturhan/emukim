@@ -48,7 +48,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               onPressed: () => Navigator.pop(c, true),
               child: const Text(
                 'Sil',
-                style: TextStyle(color: EmuColors.roseLight),
+                style: TextStyle(color: EmuColors.alarm),
               ),
             ),
           ],
@@ -101,13 +101,17 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   Widget build(BuildContext context) {
     Widget p(String t) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(t, style: const TextStyle(height: 1.4, fontSize: 15)),
+      child: Text(t, style: const TextStyle(height: 1.35, fontSize: 17)),
     );
     Widget h(String t) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         t,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        style: const TextStyle(
+          fontFamily: kDisplay,
+          fontSize: 19,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     );
     return EmuPage(

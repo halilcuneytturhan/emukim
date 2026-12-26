@@ -38,7 +38,7 @@ No AI services, no analytics, no payment processors.
 None. The app works the same in every region where it is available. The app is in Turkish.
 
 7) REGULATED CONTENT AND LICENSES
-The app does not operate in a regulated industry. All cards and artwork are original. Fonts: Plus Jakarta Sans (SIL Open Font License 1.1). Sound effects are our own.
+The app does not operate in a regulated industry. All cards and artwork are original. Fonts: Podkova, Coustard and Kalam (SIL Open Font License 1.1). Sound effects are edited from CC0 and MIT licensed recordings.
 
 DATA AND PRIVACY
 Offline mode stores game data only on the device. Home screen > shield icon at the top right ("Gizlilik ve veriler", Privacy and data) offers "Bu telefondaki verileri sil" (delete data on this phone) and "Online verilerimi sil" (delete my online data, including the anonymous account). Privacy policy: https://halilcuneytturhan.github.io/emukim/privacy.html

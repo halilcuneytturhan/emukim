@@ -174,7 +174,7 @@ def baykus():
     for s in(-1,1):p,n=hit(s*.39-.05,.17);ell(p,(.045,.018,.045),h)
     ell((0,-1.0,-.16),(.12,.14,.17),o)
 def soru():
-    f=bpy.data.fonts.load(os.getcwd()+'/assets/fonts/PlusJakartaSans_800ExtraBold.ttf');c=bpy.data.curves.new('t','FONT');c.body='?';c.font=f;c.size=3.3;c.align_x='CENTER';c.align_y='CENTER';c.extrude=.12;c.offset=-.085;c.bevel_depth=.1;c.bevel_resolution=8
+    f=bpy.data.fonts.load(os.getcwd()+'/assets/fonts/Coustard-Black.ttf');c=bpy.data.curves.new('t','FONT');c.body='?';c.font=f;c.size=3.3;c.align_x='CENTER';c.align_y='CENTER';c.extrude=.12;c.offset=-.085;c.bevel_depth=.1;c.bevel_resolution=8
     o=bpy.data.objects.new('t',c);bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o=bpy.context.object
     o.rotation_euler=(math.radians(90),0,math.radians(-14));o.location=(0,0,-.1);fuse([o],mat('#dc88a6'),.028,7)
 def tac():
@@ -203,7 +203,7 @@ def nokta(me):
     m=max(map(H,parts));return set().union(*[q for q in parts if H(q)<m*.5])
 def satir(txt,z,size,gap,cols,tilt,dip=0,vox=.024):
     # hamur harfler: tek tek dizilir, hafif eğik ve zıplak dururlar
-    f=bpy.data.fonts.load(os.getcwd()+'/assets/fonts/PlusJakartaSans_800ExtraBold.ttf');L=[];x=0
+    f=bpy.data.fonts.load(os.getcwd()+'/assets/fonts/Coustard-Black.ttf');L=[];x=0
     for ch in txt:
         if ch==' ':x+=size*.3;continue
         c=bpy.data.curves.new('t','FONT');c.body=ch;c.font=f;c.size=size;c.extrude=.13;c.offset=-.045;c.bevel_depth=.085;c.bevel_resolution=8

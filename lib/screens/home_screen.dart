@@ -7,6 +7,8 @@ import '../game/rules.dart';
 import '../online/invite_links.dart';
 import '../theme/palette.dart';
 import '../widgets/faces.dart';
+import '../widgets/glyphs.dart';
+import '../widgets/surfaces.dart';
 import '../widgets/ui.dart';
 import 'offline_screens.dart';
 import 'online_screens.dart';
@@ -137,7 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final result = await showModalBottomSheet<(int, String)>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: EmuColors.paper,
       builder: (_) => _NameSheet(
         face: p.face,
         name: p.unnamed ? '' : p.name,
@@ -174,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
       header: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 2),
+            padding: const EdgeInsets.fromLTRB(54, 8, 54, 2),
             child: Center(
               child: SizedBox(
                 height: (MediaQuery.sizeOf(context).height * 0.125).clamp(
@@ -184,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Semantics(
                   label: 'Bunu kim yazdı?',
                   image: true,
-                  child: const PopIn(child: ClayImage.title()),
+                  child: const ExcludeSemantics(child: _Title()),
                 ),
               ),
             ),
@@ -197,8 +198,9 @@ class _HomeScreenState extends State<HomeScreen> {
               builder: (context, on, _) => IconButton(
                 tooltip: on ? 'Sesi kapat' : 'Sesi aç',
                 onPressed: () => Fx.setSound(!on),
-                icon: Icon(
-                  on ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                icon: EmuIcon(
+                  on ? Glyph.sound : Glyph.mute,
+                  size: 23,
                   color: EmuColors.inkSoft,
                 ),
               ),
@@ -210,7 +212,11 @@ class _HomeScreenState extends State<HomeScreen> {
             child: IconButton(
               tooltip: 'Gizlilik ve veriler',
               onPressed: () => _open(const PrivacyScreen()),
-              icon: const Icon(Icons.shield_outlined, color: EmuColors.inkSoft),
+              icon: const EmuIcon(
+                Glyph.shield,
+                size: 22,
+                color: EmuColors.inkSoft,
+              ),
             ),
           ),
         ],
@@ -220,7 +226,6 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           EmuButton(
             label: saved == null ? 'Oyna' : 'Devam et',
-            icon: Icons.play_arrow_rounded,
             onPressed: saved == null
                 ? _newGame
                 : () => _open(OfflineGameScreen(match: saved)),
@@ -268,6 +273,54 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Oyunun adı: "KİM" üç ayrı karta basılı.
+class _Title extends StatelessWidget {
+  const _Title();
+
+  @override
+  Widget build(BuildContext context) {
+    const word = TextStyle(
+      fontFamily: kDisplay,
+      fontWeight: FontWeight.w900,
+      fontSize: 34,
+      height: 1.2,
+    );
+    Widget card(String ch, Color color, double angle, double dy) =>
+        Transform.translate(
+          offset: Offset(0, dy),
+          child: Transform.rotate(
+            angle: angle,
+            child: Container(
+              width: 46,
+              height: 64,
+              margin: const EdgeInsets.symmetric(horizontal: 1),
+              alignment: Alignment.center,
+              decoration: stockBox(radius: 5),
+              child: Text(ch, style: word.copyWith(fontSize: 40, color: color)),
+            ),
+          ),
+        );
+    return FittedBox(
+      child: MediaQuery.withNoTextScaling(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              const Text('Bunu', style: word),
+              const SizedBox(width: 12),
+              card('K', EmuColors.red, -0.09, 2),
+              card('İ', EmuColors.inkDark, 0.03, -2),
+              card('M', EmuColors.blue, 0.1, 2),
+              const SizedBox(width: 12),
+              const Text('yazdı?', style: word),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -343,8 +396,8 @@ class _NameSheetState extends State<_NameSheet> {
                             child: Text(
                               widget.title!,
                               style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
                                 color: EmuColors.inkSoft,
                               ),
                             ),
@@ -358,6 +411,7 @@ class _NameSheetState extends State<_NameSheet> {
                           style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
+                            color: EmuColors.inkDark,
                           ),
                           onChanged: (_) => setState(() {}),
                           onEditingComplete: _ok,

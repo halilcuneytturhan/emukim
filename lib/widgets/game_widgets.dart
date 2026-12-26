@@ -7,6 +7,7 @@ import '../feedback/sfx.dart';
 import '../game/rules.dart';
 import '../theme/palette.dart';
 import 'faces.dart';
+import 'glyphs.dart';
 import 'surfaces.dart';
 import 'ui.dart';
 
@@ -90,19 +91,21 @@ class _AnswerComposerState extends State<AnswerComposer> {
             Container(
               height: 88,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: glass(),
-              child: Row(
-                children: [
-                  FaceAvatar(widget.targetFace, size: 62),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AutoText(
-                      '$target gibi yaz!',
-                      max: 24,
-                      color: EmuColors.play,
+              decoration: stockBox(),
+              child: OnStock(
+                child: Row(
+                  children: [
+                    FaceAvatar(widget.targetFace, size: 62),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AutoText(
+                        '$target gibi yaz!',
+                        max: 24,
+                        font: kDisplay,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -114,7 +117,7 @@ class _AnswerComposerState extends State<AnswerComposer> {
                 tag: widget.rounds < 2
                     ? null
                     : RoundDots(round: widget.round, rounds: widget.rounds),
-                child: AutoText(widget.question, max: 32),
+                child: AutoText(widget.question, max: 35),
               ),
             ),
           ),
@@ -128,7 +131,12 @@ class _AnswerComposerState extends State<AnswerComposer> {
             minLines: 2,
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 19, height: 1.3),
+            style: const TextStyle(
+              fontFamily: kHand,
+              fontSize: 21,
+              height: 1.35,
+              color: EmuColors.pen,
+            ),
             decoration: const InputDecoration(
               hintText: 'Cevabın…',
               counterText: '',
@@ -220,9 +228,9 @@ class _GuessBoardState extends State<GuessBoard> {
                       scale: Tween(begin: 0.9, end: 1.0).animate(a),
                       child: FadeTransition(opacity: a, child: child),
                     ),
-                    child: AnswerBubble(
+                    child: AnswerSlip(
                       key: ValueKey(cards[i].id),
-                      child: AutoText(cards[i].text, color: EmuColors.inkDark),
+                      child: AutoText(cards[i].text, font: kHand, max: 34),
                     ),
                   ),
                 ),
@@ -238,15 +246,19 @@ class _GuessBoardState extends State<GuessBoard> {
                                 tooltip: 'Geri al',
                                 onPressed: () =>
                                     setState(() => _picked.removeLast()),
-                                icon: const Icon(
-                                  Icons.undo_rounded,
-                                  size: 26,
-                                  color: EmuColors.inkSoft,
+                                icon: const EmuIcon(
+                                  Glyph.undo,
+                                  size: 23,
+                                  color: EmuColors.ink,
                                 ),
                               ),
                       ),
                       const Expanded(
-                        child: AutoText('Bunu kim yazdı?', max: 22),
+                        child: AutoText(
+                          'Bunu kim yazdı?',
+                          max: 22,
+                          font: kDisplay,
+                        ),
                       ),
                       SizedBox(
                         width: 48,
@@ -255,8 +267,8 @@ class _GuessBoardState extends State<GuessBoard> {
                           child: Text(
                             '${i + 1}/${cards.length}',
                             style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
                               color: EmuColors.inkSoft,
                             ),
                           ),
@@ -401,18 +413,22 @@ class _RevealStepperState extends State<RevealStepper> {
         children: [
           Expanded(
             flex: 4,
-            child: AnswerBubble(
-              child: AutoText(c.text, color: EmuColors.inkDark),
-            ),
+            child: AnswerSlip(child: AutoText(c.text, font: kHand, max: 34)),
           ),
           const SizedBox(height: 12),
           Expanded(
             flex: 6,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 420),
-              switchInCurve: Curves.easeOutBack,
-              transitionBuilder: (child, a) =>
-                  ScaleTransition(scale: a, child: child),
+              // kart çevrilir: önce kapalı yüz incelir, sonra açığı genişler
+              transitionBuilder: (child, a) => AnimatedBuilder(
+                animation: a,
+                builder: (_, child) => Transform.scale(
+                  scaleX: max(0.001, a.value * 2 - 1),
+                  child: child,
+                ),
+                child: child,
+              ),
               child: _shown
                   ? _author(c)
                   : _MysteryTile(key: ValueKey('gizli$_i')),
@@ -440,8 +456,8 @@ class _RevealStepperState extends State<RevealStepper> {
             height: 40,
             child: AutoText(
               'Taklit ettiği: ${widget.names[target] ?? '?'}',
-              max: 17,
-              color: EmuColors.play,
+              max: 18,
+              color: EmuColors.mustard,
             ),
           ),
         const SizedBox(height: 10),
@@ -470,41 +486,16 @@ class _RevealStepperState extends State<RevealStepper> {
   }
 }
 
-/// Yazar açılmadan önceki kapalı kutu.
+/// Yazar açılmadan önce kart kapalı durur.
 class _MysteryTile extends StatelessWidget {
   const _MysteryTile({super.key});
   @override
-  Widget build(BuildContext context) => Pressable(
-    depth: 7,
-    edge: const Color(0xFF2B2358),
-    child: Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          width: 2,
-          color: Colors.white.withValues(alpha: 0.22),
-        ),
-        gradient: const RadialGradient(
-          radius: 0.8,
-          colors: [Color(0xFF6E5DB4), Color(0xFF41357E)],
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Loop(
-          seconds: 24,
-          builder: (t, child) => CustomPaint(
-            painter: RaysPainter(turn: t),
-            child: child,
-          ),
-          child: const Center(
-            child: FractionallySizedBox(
-              heightFactor: 0.8,
-              child: Breathing(child: ClayImage.question()),
-            ),
-          ),
-        ),
-      ),
+  Widget build(BuildContext context) => const Pressable(
+    depth: 3,
+    edge: EmuColors.stockEdge,
+    child: CustomPaint(
+      painter: CardBackPainter(EmuColors.red),
+      child: SizedBox.expand(),
     ),
   );
 }
@@ -530,24 +521,9 @@ class _Verdict extends StatelessWidget {
               badge: right
                   ? const PopIn(
                       delay: 0.5,
-                      child: SizedBox.square(
-                        dimension: 28,
-                        child: ClayImage.star(),
-                      ),
+                      child: _Mark(Glyph.star, EmuColors.ochre),
                     )
-                  : Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC4566B),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: EmuColors.paper, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    ),
+                  : const _Mark(Glyph.close, EmuColors.red),
             ),
           ),
         ),
@@ -559,9 +535,9 @@ class _Verdict extends StatelessWidget {
           textScaler: MediaQuery.textScalerOf(context)
               .clamp(maxScaleFactor: 1.2),
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 15,
             height: 1.2,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -569,7 +545,24 @@ class _Verdict extends StatelessWidget {
   );
 }
 
-/// Maçın kaçıncı turunda olunduğu: dolan noktalar.
+/// Portrenin köşesine yapışan küçük işaret.
+class _Mark extends StatelessWidget {
+  const _Mark(this.glyph, this.color);
+  final Glyph glyph;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: EmuColors.stock,
+      borderRadius: BorderRadius.circular(3),
+      border: Border.all(color: color, width: 1.4),
+    ),
+    child: EmuIcon(glyph, size: 14, color: color),
+  );
+}
+
+/// Maçın kaçıncı turunda olunduğu: açılan küçük kartlar.
 class RoundDots extends StatelessWidget {
   const RoundDots({super.key, required this.round, required this.rounds});
   final int round;
@@ -582,12 +575,16 @@ class RoundDots extends StatelessWidget {
       children: [
         for (var i = 1; i <= rounds; i++)
           Container(
-            width: i == round ? 26 : 11,
-            height: 11,
-            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+            width: 13,
+            height: 18,
+            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              color: i <= round ? EmuColors.play : const Color(0x3DFFFFFF),
+              borderRadius: BorderRadius.circular(2),
+              color: i <= round ? EmuColors.red : null,
+              border: Border.all(
+                color: i <= round ? EmuColors.red : EmuColors.stockEdge,
+                width: 1.6,
+              ),
             ),
           ),
       ],
@@ -669,29 +666,35 @@ class ScoreRows extends StatelessWidget {
             height: rowHeight - 8,
             margin: const EdgeInsets.only(top: 8),
             padding: const EdgeInsets.only(left: 7, right: 20),
-            decoration: glass(),
-            child: Row(
-              children: [
-                FaceAvatar(faces[r.key] ?? 0, size: 42),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    names[r.key] ?? '?',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+            decoration: stockBox(radius: 6),
+            child: OnStock(
+              child: Row(
+                children: [
+                  FaceAvatar(faces[r.key] ?? 0, size: 42),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      names[r.key] ?? '?',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: kDisplay,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
-                ),
-                if ((gained?[r.key] ?? 0) > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: PopIn(delay: 0.4, child: GainChip(gained![r.key]!)),
-                  ),
-                StarPoints(r.value),
-              ],
+                  if ((gained?[r.key] ?? 0) > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: PopIn(
+                        delay: 0.4,
+                        child: GainStamp(gained![r.key]!),
+                      ),
+                    ),
+                  StarPoints(r.value),
+                ],
+              ),
             ),
           ),
       ],

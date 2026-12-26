@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
+import 'glyphs.dart';
 import 'surfaces.dart';
 
 /// Oyuncuların karakterleri (özgün 3B çizim, assets/faces; kaynak:
@@ -35,76 +36,41 @@ const _files = [
   'maymun',
   'baykus',
 ];
-const _hues = [
-  Color(0xFF7A66C4),
-  Color(0xFF3E8F8C),
-  Color(0xFFC56B8C),
-  Color(0xFFC79A48),
-  Color(0xFF9C86E0),
-  Color(0xFF4F75BA),
-  Color(0xFFB9554C),
-  Color(0xFF4A8F7C),
-  Color(0xFFCF9149),
-  Color(0xFF6FA3D0),
-  Color(0xFF6B9C5A),
-  Color(0xFF6466B0),
+
+/// Her hayvanın kartı tek mürekkeple basılır.
+const _inks = [
+  EmuColors.plum,
+  EmuColors.red,
+  EmuColors.blue,
+  EmuColors.green,
+  EmuColors.ochre,
 ];
+Color _ink(int face) => _inks[face % _inks.length];
 
 /// Resimlerin en/boy oranı.
 const _ratio = 740 / 900;
 
 /// Resimleri önden yükler; ekranlar boş karoyla açılmasın.
 void precacheFaces(BuildContext context) {
-  for (final f in [..._files, 'soru', 'tac', 'yildiz', 'baslik']) {
+  precacheImage(const AssetImage('assets/doku/cuha.png'), context);
+  for (final f in _files) {
     precacheImage(AssetImage('assets/faces/$f.webp'), context);
   }
 }
 
-class ClayImage extends StatelessWidget {
-  const ClayImage(this.file, {super.key});
-  const ClayImage.question({super.key}) : file = 'soru';
-  const ClayImage.crown({super.key}) : file = 'tac';
-  const ClayImage.star({super.key}) : file = 'yildiz';
-  const ClayImage.title({super.key}) : file = 'baslik';
-  final String file;
+class FaceImage extends StatelessWidget {
+  const FaceImage(this.face, {super.key});
+  final int face;
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/faces/$file.webp',
+    'assets/faces/${_files[face % _files.length]}.webp',
     fit: BoxFit.contain,
     filterQuality: FilterQuality.medium,
     excludeFromSemantics: true,
   );
 }
 
-BoxDecoration _tone(
-  int face, {
-  bool circle = false,
-  Alignment center = const Alignment(0, -0.05),
-  double glow = 0.95,
-}) {
-  final hue = _hues[face % _hues.length];
-  return BoxDecoration(
-    shape: circle ? BoxShape.circle : BoxShape.rectangle,
-    borderRadius: circle ? null : BorderRadius.circular(30),
-    border: Border.all(
-      width: circle ? 1 : 2,
-      color: Colors.white.withValues(alpha: circle ? 0.14 : 0.22),
-    ),
-    // karakterin arkasında kendi renginde ışık
-    gradient: RadialGradient(
-      center: center,
-      radius: glow,
-      colors: [
-        Color.lerp(hue, Colors.white, 0.10)!,
-        Color.lerp(hue, EmuColors.paper, 0.45)!,
-        Color.lerp(hue, EmuColors.paper, 0.72)!,
-      ],
-      stops: const [0, 0.62, 1],
-    ),
-  );
-}
-
-/// Verilen alanı dolduran karo: alt kenardan yükselen karakter ve ismi.
+/// Oyuncu kartı: köşede hayvanın baş harfi ve grubu, ortada resmi, altında adı.
 class FaceTile extends StatelessWidget {
   const FaceTile({
     super.key,
@@ -120,10 +86,10 @@ class FaceTile extends StatelessWidget {
   final int face;
   final String? name;
 
-  /// Tek başına sahnedeyken arkasında dönen ışınlar.
+  /// Tek başına sahnedeyken arkasındaki ışınlar döner.
   final bool rays;
 
-  /// Henüz isim yazılmamış: krem etiket yerine kalemli, soluk etiket.
+  /// Henüz isim yazılmamış: noktalı çizgi ve kalem.
   final bool unnamed;
 
   /// İsmin altındaki kısa bilgi (puan).
@@ -136,69 +102,95 @@ class FaceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = _ink(face);
+    final suit = kSuits[face % kSuits.length];
+    final letter = kFaceNames[face % kFaceNames.length][0];
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 220),
-      opacity: dim ? 0.25 : 1,
+      opacity: dim ? 0.3 : 1,
       child: Pressable(
         onTap: onTap,
-        depth: 7,
-        edge: Color.lerp(_hues[face % _hues.length], Colors.black, 0.52)!,
+        depth: 3,
+        radius: 9,
+        edge: EmuColors.stockEdge,
         child: LayoutBuilder(
           builder: (context, c) {
             final w = c.maxWidth, h = c.maxHeight;
-            // dar ve uzun karoda karakter biraz büyür, omuzları kırpılır
-            final fit = w / _ratio;
-            // isim etiketi yüzü kapatmasın diye karakter biraz yukarıda
-            final lift = name == null ? 0.0 : min(26.0, h * 0.10);
-            final ih = min(
-              h * 0.96 - lift,
-              max(fit, min(h * 0.80, fit * 1.28)),
+            final index = (min(w, h) * 0.15).clamp(13.0, 40.0);
+            final nameSize = min(w * 0.15, h * 0.12).clamp(14.0, 27.0);
+            Widget panel(double turn) => CustomPaint(
+              painter: RaysPainter(
+                turn: turn,
+                color: ink.withValues(alpha: 0.17),
+              ),
             );
             return Container(
-              decoration: _tone(
-                face,
-                // ışık başın tam arkasında
-                center: Alignment(0, 1 - 2 * min(1, (ih * 0.58 + lift) / h)),
-                glow: max(w, ih) * 0.75 / min(w, h),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: Stack(
-                  children: [
-                    if (rays)
-                      Positioned.fill(
-                        child: Loop(
-                          seconds: 24,
-                          builder: (t, _) =>
-                              CustomPaint(painter: RaysPainter(turn: t)),
-                        ),
+              padding: const EdgeInsets.all(5),
+              decoration: stockBox(shadow: false),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Container(
+                      clipBehavior: Clip.hardEdge,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
                       ),
-                    Positioned(
-                      bottom: lift,
-                      left: (w - ih * _ratio) / 2,
-                      width: ih * _ratio,
-                      height: ih,
-                      child: Breathing(
-                        phase: face / _files.length,
-                        child: ClayImage(_files[face % _files.length]),
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: ink, width: 1.6),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, p) {
+                          final pw = p.maxWidth, ph = p.maxHeight;
+                          // dar ve uzun kartta omuzlar kenardan taşar
+                          final fit = pw / _ratio;
+                          final ih = min(ph * 0.94, max(fit, ph * 0.72));
+                          return Stack(
+                            children: [
+                              Positioned.fill(
+                                child: rays
+                                    ? Loop(
+                                        seconds: 40,
+                                        builder: (t, _) => panel(t),
+                                      )
+                                    : panel(0),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                left: (pw - ih * _ratio) / 2,
+                                width: ih * _ratio,
+                                height: ih,
+                                child: Breathing(
+                                  phase: face / _files.length,
+                                  child: FaceImage(face),
+                                ),
+                              ),
+                              Positioned(
+                                left: index * .35,
+                                top: index * .22,
+                                child: CornerIndex(
+                                  letter,
+                                  suit,
+                                  color: ink,
+                                  size: index,
+                                ),
+                              ),
+                              if (badge != null)
+                                Positioned(top: 4, right: 4, child: badge!),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                    if (name != null)
-                      Positioned(
-                        left: 7,
-                        right: 7,
-                        bottom: 7,
-                        child: NameTag(
-                          name!,
-                          note: note,
-                          unnamed: unnamed,
-                          size: min(w * 0.15, h * 0.13).clamp(15.0, 28.0),
-                        ),
-                      ),
-                    if (badge != null)
-                      Positioned(top: 6, right: 6, child: badge!),
-                  ],
-                ),
+                  ),
+                  if (name != null)
+                    CardName(
+                      name!,
+                      note: note,
+                      unnamed: unnamed,
+                      size: nameSize,
+                    ),
+                ],
               ),
             );
           },
@@ -231,9 +223,9 @@ class ShrinkName extends StatelessWidget {
   );
 }
 
-/// Oyuncunun adı: krem isim etiketi.
-class NameTag extends StatelessWidget {
-  const NameTag(
+/// Oyuncunun adı: kartın altına basılı.
+class CardName extends StatelessWidget {
+  const CardName(
     this.name, {
     super.key,
     this.note,
@@ -246,69 +238,58 @@ class NameTag extends StatelessWidget {
   final bool unnamed;
 
   @override
-  Widget build(BuildContext context) {
-    final fg = unnamed ? EmuColors.ink : EmuColors.inkDark;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: size * 0.32),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
-        color: unnamed ? EmuColors.paper.withValues(alpha: 0.72) : null,
-        border: unnamed
-            ? Border.all(color: Colors.white.withValues(alpha: 0.22))
-            : null,
-        gradient: unnamed
-            ? null
-            : const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFF6E9), EmuColors.play],
-              ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (unnamed) ...[
-                Icon(
-                  Icons.edit_rounded,
-                  size: size * 0.8,
-                  color: EmuColors.play,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: ShrinkName(
-                  name,
-                  style: TextStyle(
-                    fontSize: size,
-                    height: 1.2,
-                    fontWeight: unnamed ? FontWeight.w600 : FontWeight.w700,
-                    letterSpacing: -0.3,
-                    color: fg,
-                  ),
-                ),
-              ),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(3, size * 0.26, 3, size * 0.1),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (unnamed) ...[
+              EmuIcon(Glyph.pencil, size: size * 0.8, color: EmuColors.pencil),
+              const SizedBox(width: 5),
             ],
-          ),
-          if (note != null)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                note!,
-                style: TextStyle(
-                  fontSize: size * 0.75,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: fg.withValues(alpha: 0.7),
-                ),
+            Flexible(
+              child: ShrinkName(
+                name,
+                style: unnamed
+                    ? TextStyle(
+                        fontSize: size,
+                        height: 1.25,
+                        fontWeight: FontWeight.w500,
+                        color: EmuColors.pencil,
+                        decoration: TextDecoration.underline,
+                        decorationStyle: TextDecorationStyle.dotted,
+                        decorationColor: EmuColors.pencil,
+                      )
+                    : TextStyle(
+                        fontFamily: kDisplay,
+                        fontSize: size * .94,
+                        height: 1.33,
+                        fontWeight: FontWeight.w900,
+                        color: EmuColors.inkDark,
+                      ),
               ),
             ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+        if (note != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              note!,
+              style: TextStyle(
+                fontSize: size * 0.8,
+                height: 1.1,
+                fontWeight: FontWeight.w700,
+                color: EmuColors.pencil,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Yana kayan hayvan seçici.
@@ -376,21 +357,14 @@ class _FacePickerState extends State<FacePicker> {
           child: Pressable(
             onTap: taken ? null : () => widget.onChanged(i),
             child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    width: 2.5,
-                    color: i == widget.value
-                        ? EmuColors.play
-                        : Colors.transparent,
-                  ),
-                ),
+              // seçilen kart desteden yukarı çekilir
+              child: AnimatedSlide(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                offset: Offset(0, i == widget.value ? -0.08 : 0.06),
                 child: Opacity(
                   opacity: taken ? 0.25 : 1,
-                  child: FaceAvatar(i, size: 50),
+                  child: FaceAvatar(i, size: 54, picked: i == widget.value),
                 ),
               ),
             ),
@@ -401,7 +375,7 @@ class _FacePickerState extends State<FacePicker> {
   );
 }
 
-/// Kürsü: karakter, boyu puana göre yükselen sütunun üstünde durur.
+/// Karakter, boyu puana göre yükselen kart destesinin üstünde durur.
 class PodiumColumn extends StatelessWidget {
   const PodiumColumn({
     super.key,
@@ -423,7 +397,6 @@ class PodiumColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = _hues[face % _hues.length];
     return LayoutBuilder(
       builder: (context, c) {
         final figure = min(c.maxWidth / _ratio, c.maxHeight * 0.45);
@@ -435,7 +408,7 @@ class PodiumColumn extends StatelessWidget {
               height: figure,
               child: Breathing(
                 phase: face / _files.length,
-                child: ClayImage(_files[face]),
+                child: FaceImage(face),
               ),
             ),
             TweenAnimationBuilder<double>(
@@ -446,55 +419,39 @@ class PodiumColumn extends StatelessWidget {
                   SizedBox(height: room * t, child: child),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
                 alignment: Alignment.topCenter,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  // üstten ışık alan blok
-                  border: Border(
-                    top: BorderSide(
-                      width: 7,
-                      color: Color.lerp(hue, Colors.white, 0.42)!,
-                    ),
-                  ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color.lerp(hue, EmuColors.paper, 0.15)!,
-                      Color.lerp(hue, EmuColors.paper, 0.8)!,
-                    ],
-                  ),
-                ),
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: Column(
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: StarPoints(points, size: 36),
-                      ),
-                      ShrinkName(
-                        name,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                decoration: stockBox(radius: 6),
+                foregroundDecoration: const _DeckEdge(),
+                child: OnStock(
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: StarPoints(points, size: 36),
                         ),
-                      ),
-                      if (gained > 0) ...[
-                        const SizedBox(height: 8),
-                        PopIn(
-                          delay: 0.45,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: GainChip(gained),
+                        ShrinkName(
+                          name,
+                          style: const TextStyle(
+                            fontFamily: kDisplay,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
+                        if (gained > 0) ...[
+                          const SizedBox(height: 8),
+                          PopIn(
+                            delay: 0.45,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: GainStamp(gained),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -503,6 +460,28 @@ class PodiumColumn extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Üst üste duran kartların kenar çizgileri.
+class _DeckEdge extends Decoration {
+  const _DeckEdge();
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _DeckEdgePainter();
+}
+
+class _DeckEdgePainter extends BoxPainter {
+  /// Puan ve ismin durduğu en üstteki kart.
+  static const _front = 122.0;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration cfg) {
+    final size = cfg.size!;
+    final p = Paint()..strokeWidth = 1.2;
+    for (var y = _front; y < size.height - 4; y += 5) {
+      p.color = EmuColors.pencil.withValues(alpha: y == _front ? .7 : .38);
+      canvas.drawLine(offset + Offset(0, y), offset + Offset(size.width, y), p);
+    }
   }
 }
 
@@ -595,7 +574,7 @@ class PopIn extends StatelessWidget {
   );
 }
 
-/// Puan: altın yıldız ve sayı.
+/// Puan: basılı yıldız ve sayı.
 class StarPoints extends StatelessWidget {
   const StarPoints(this.points, {super.key, this.size = 22});
   final int points;
@@ -604,50 +583,61 @@ class StarPoints extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SizedBox.square(dimension: size * 1.0, child: const ClayImage.star()),
-      SizedBox(width: size * 0.14),
+      EmuIcon(Glyph.star, size: size * .84, color: EmuColors.mustard),
+      SizedBox(width: size * 0.18),
       Text(
         '$points',
         style: TextStyle(
+          fontFamily: kDisplay,
           fontSize: size,
-          height: 1.1,
-          fontWeight: FontWeight.w800,
-          color: EmuColors.play,
+          height: 1.2,
+          fontWeight: FontWeight.w900,
         ),
       ),
     ],
   );
 }
 
-/// Bu turda kazanılan puan.
-class GainChip extends StatelessWidget {
-  const GainChip(this.points, {super.key});
+/// Bu turda kazanılan puan: kırmızı lastik damga.
+class GainStamp extends StatelessWidget {
+  const GainStamp(this.points, {super.key});
   final int points;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      color: const Color(0xFFF0B545),
-    ),
-    child: Text(
-      '+$points',
-      style: const TextStyle(
-        fontSize: 16,
-        height: 1.25,
-        fontWeight: FontWeight.w800,
-        color: EmuColors.inkDark,
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: -0.14,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: EmuColors.red, width: 2.2),
+      ),
+      child: Text(
+        '+$points',
+        style: const TextStyle(
+          fontFamily: kDisplay,
+          fontSize: 16,
+          height: 1.4,
+          fontWeight: FontWeight.w900,
+          color: EmuColors.red,
+        ),
       ),
     ),
   );
 }
 
-/// Yuvarlak küçük portre.
+/// Vesikalık gibi küçük kart.
 class FaceAvatar extends StatelessWidget {
-  const FaceAvatar(this.face, {super.key, this.size = 52, this.badge});
+  const FaceAvatar(
+    this.face, {
+    super.key,
+    this.size = 52,
+    this.badge,
+    this.picked = false,
+  });
   final int face;
   final double size;
   final Widget? badge;
+  final bool picked;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -655,23 +645,34 @@ class FaceAvatar extends StatelessWidget {
     child: Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          decoration: _tone(face, circle: true),
-          child: ClipOval(
+        Positioned.fill(
+          child: Container(
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: Color.lerp(EmuColors.stock, _ink(face), 0.16),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(
+                color: picked ? EmuColors.red : _ink(face),
+                width: picked ? 3.5 : 1.5,
+              ),
+            ),
             child: Stack(
               children: [
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: size * 0.04,
+                  top: size * 0.05,
                   height: size / _ratio,
-                  child: ClayImage(_files[face % _files.length]),
+                  child: FaceImage(face),
                 ),
               ],
             ),
           ),
         ),
-        if (badge != null) Positioned(right: -3, bottom: -3, child: badge!),
+        if (badge != null) Positioned(right: -5, bottom: -5, child: badge!),
       ],
     ),
   );
@@ -686,10 +687,14 @@ class Pressable extends StatefulWidget {
     this.onTap,
     this.depth = 0,
     this.edge = Colors.black,
-    this.radius = 30,
+    this.radius = 9,
+    this.ticket = false,
   });
   final Widget child;
   final VoidCallback? onTap;
+
+  /// Köşeleri içe oyuk tuş.
+  final bool ticket;
 
   /// Alt kenarın kalınlığı ve rengi.
   final double depth;
@@ -735,16 +740,14 @@ class _PressableState extends State<Pressable> {
       Positioned.fill(
         top: widget.depth * 2,
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: widget.edge,
-            borderRadius: BorderRadius.circular(widget.radius),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x40000000),
-                blurRadius: 14,
-                offset: Offset(0, 6),
-              ),
-            ],
+            shape: widget.ticket
+                ? const TicketBorder()
+                : RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(widget.radius),
+                  ),
+            shadows: kCardShadow,
           ),
         ),
       ),
@@ -804,22 +807,32 @@ class AutoText extends StatelessWidget {
     super.key,
     this.max = 30,
     this.min = 14,
-    this.color = EmuColors.ink,
+    this.color,
     this.weight = FontWeight.w700,
+    this.font,
   });
   final String text;
   final double max;
   final double min;
-  final Color color;
+
+  /// Verilmezse çevrenin yazı rengi (çuhada açık, kartonda koyu).
+  final Color? color;
   final FontWeight weight;
+
+  /// [kDisplay] ya da [kHand].
+  final String? font;
 
   @override
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style.merge(
       TextStyle(
-        height: 1.28,
-        fontWeight: weight,
-        letterSpacing: max < 20 ? 0 : -0.5,
+        height: font == kHand ? 1.35 : 1.22,
+        fontFamily: font,
+        fontWeight: font == kDisplay
+            ? FontWeight.w900
+            : font == kHand
+            ? FontWeight.w400
+            : weight,
         color: color,
       ),
     );
